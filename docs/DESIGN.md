@@ -1,0 +1,216 @@
+# Eat the King — document de design
+
+Document de référence. Il décrit la vision (issue du brief de Lucas), puis ce qui est réellement
+implémenté, puis ce qui reste à trancher. Quand le code et ce document divergent, on corrige l'un
+des deux dans le même commit.
+
+## 1. Vision
+
+Roguelite d'action-plateforme en 2D, sombre et organique.
+
+| Référence | Ce qu'on en retient |
+| --- | --- |
+| Blasphemous | combat exigeant, pixel art dense et sale (pas un trait propre) |
+| Smash Bros | fluidité des déplacements |
+| Spore | le corps qui se construit |
+| Dead Cells | structure en runs |
+
+On ne copie aucun élément reconnaissable de ces jeux.
+
+### Prémisse
+
+Le joueur est un **glob** : une boule consciente qui croupit depuis des siècles sans pouvoir agir.
+
+> « Vous croupissez ici depuis des siècles. Vous êtes conscient, mais vous ne pouvez rien faire.
+> Mais un jour, une opportunité s'offre à vous. »
+
+Une créature tombe du ciel, meurt, et libère les deux premiers éléments organiques.
+
+La planète est gouvernée par un **Roi touché par la grâce dorée**. Le but : le tuer et le manger.
+
+## 2. Mécanique centrale : la greffe
+
+- Le glob **mange** les ennemis tués. Chaque cadavre mangé a une **chance**, jamais une certitude,
+  de donner un **élément organique**.
+- Les éléments se greffent **uniquement dans une cuve**. Plusieurs cuves par niveau.
+- Emplacements du corps : **tête, bras, jambes, dos**.
+- Le **même élément a un effet différent selon l'emplacement**.
+- Le corps conditionne tout, y compris la perception et le déplacement :
+  - sans yeux : écran noir et brouillé, vision par **écholocalisation** ;
+  - sans jambes : le glob **roule** ;
+  - sans gueule : il **absorbe lentement** les cadavres en restant dessus.
+- **Greffe aléatoire** : dans une cuve, le joueur peut s'abandonner au hasard de la mutation. Ce
+  choix est récompensé.
+- **Greffes dorées** : meilleures statistiques, capacités légèrement différentes ou
+  supplémentaires. Les ennemis aux reflets dorés ont plus de chances d'en donner.
+
+### Lecture des commandes par le corps
+
+Chaque emplacement a un rôle fixe, pour que le joueur comprenne son corps sans tutoriel :
+
+| Emplacement | Rôle | Commande |
+| --- | --- | --- |
+| Bras | attaque principale | Attaque (J / X) — sans greffe aux bras : **se jeter** |
+| Tête | attaque secondaire, perception, protection | Spécial (K / Y) |
+| Jambes | locomotion | déplacement, saut |
+| Dos | passifs | — |
+
+### Table éléments × emplacements (livraison 1)
+
+La source de vérité est `src/data/grafts.json`. Résumé :
+
+| | Tête | Bras | Jambes | Dos |
+| --- | --- | --- | --- | --- |
+| **Jambes** | *Pattes crâniennes* : bond plongeant (spécial) | *Bras-pattes* : ruade à fort recul | *Jambes* : marche et saut à hauteur variable | *Pattes dorsales* : petit saut même sans jambes, +1 saut aérien |
+| **Gueule** | *Gueule* : morsure (spécial), dévore vite | *Bras-gueules* : morsure à allonge qui soigne | *Gueule ventrale* : blesse ce qu'elle piétine, dévore vite | *Gueule dorsale* : mord ceux qui frappent au corps à corps, dévore vite |
+| **Yeux** | *Yeux* : vision complète | *Yeux-pédoncules* : tir de larme à distance, vision en cône vers l'avant | *Yeux plantaires* : vision en bande au ras du sol, voit ce que contiennent les cadavres | *Yeux dorsaux* : vision en cercle proche, réduit les coups reçus de dos |
+| **Carapace** | *Casque de chitine* : protection physique et psychique | *Masses de chitine* : coup lent, gros dégâts | *Sabots de chitine* : piétinement en retombant, résiste au recul | *Dos blindé* : réduit les coups de dos, l'esquive devient une boule qui blesse |
+
+Chaque case a une variante **dorée** (valeurs supérieures et un petit plus, voir le JSON).
+
+### Primitives d'effet
+
+Le code ne connaît pas les greffes, seulement ces primitives (`src/sim/grafts.ts`) :
+
+- `stat` : modifie une statistique du corps (`add`, `mul`, `max`).
+  Stats : `jumpPower`, `airJumps`, `moveSpeedMult`, `armor`, `psychicResist`, `rearGuard`,
+  `thorns`, `contactDamage`, `knockbackResist`, `stompDamage`, `dodgeDamage`, `maxHpBonus`.
+- `flag` : `walk` (marche au lieu de rouler), `devour` (mange vite), `seeLoot`.
+- `vision` : `full`, `radius`, `cone`, `band`. Sans aucune source : écholocalisation seule.
+- `attack` : associe une attaque de `attacks.json` au bouton `attack` ou `special`.
+
+### Butin
+
+Tirage à la mort de l'ennemi (pour que `seeLoot` puisse le montrer), obtenu quand le cadavre est
+mangé. Constantes dans `tuning.json` § `drops` :
+
+1. l'ennemi a une liste `guaranteed` (la première créature) → tous ces éléments, non dorés ;
+2. sinon : chance `baseChance` (`goldenEnemyChance` si l'ennemi est doré) d'obtenir **un** élément ;
+3. l'élément est choisi selon les poids `dropTable` de l'ennemi (`enemies.json`) ;
+4. il est doré avec la probabilité `goldenGraftChance` (`goldenGraftChanceFromGolden` si l'ennemi
+   est doré).
+
+### Cuve
+
+- Interagir près d'une cuve ouvre le menu ; la simulation est en pause.
+- Greffe choisie : un élément de l'inventaire dans un emplacement.
+- **Mutation aléatoire** : un élément de l'inventaire au hasard dans un emplacement au hasard.
+  Récompense : `vat.randomRewardIchor` d'ichor et `vat.randomRewardHeal` PV.
+- L'élément remplacé est **perdu** par défaut (`vat.replacedGraftReturns`).
+
+## 3. Structure d'une run (vision, non implémentée)
+
+- 4 ou 5 niveaux, un biome par niveau, puis le Roi.
+- Dans un niveau : explorer, farmer des greffes, affronter le boss quand on veut.
+- Une **horloge par niveau** limite le farm. Proposition par défaut, **à valider** : à
+  l'expiration, le boss vient chercher le joueur.
+- Si le joueur tue le Roi, il le mange et devient Roi. À la run suivante, le Roi est le glob de la
+  run précédente : mêmes greffes, plus gros, plus fort, plus sombre.
+
+## 4. Combat et sensations
+
+Attendus du brief, et où ils vivent :
+
+| Attendu | Implémentation | Réglages (`tuning.json`) |
+| --- | --- | --- |
+| 60 images/s à pas fixe | `src/game/loop.ts`, accumulateur | — |
+| Saut à hauteur variable | relâcher coupe la vitesse verticale | `jump.cutMult` |
+| Coyote time | saut toléré après avoir quitté le sol | `jump.coyoteFrames` |
+| Tampon d'entrées | saut, attaque, spécial, esquive | `input.bufferFrames` |
+| Hitstop | gel global de la simulation à l'impact | `hitstop` de chaque attaque, `combat.hitstopMult` |
+| Recul | vecteur par attaque | `knockback` de chaque attaque |
+| Esquive avec invulnérabilité | état `dodge` | `dodge.*` |
+| Fenêtres d'annulation | `cancelFrom` par attaque : à partir de cette image, esquive, saut ou attaque en tampon annulent la récupération | `attacks.json` |
+| Manette et clavier | `src/game/input.ts` | — |
+
+Une attaque (`attacks.json`) se lit comme dans un jeu de combat : `startup` (préparation),
+`active` (la hitbox existe), `recovery` (récupération), en images à 60/s.
+
+## 5. Technique
+
+### Choix du moteur : TypeScript + simulation pure + Canvas 2D
+
+Le brief proposait Godot 4 et laissait le choix ouvert. Décision : **TypeScript, sans moteur**.
+
+Raisons :
+
+- **Lucas lit et modifie le code.** C'est son langage ; typecheck, lint et tests sont ses outils.
+- **La cible immédiate est le navigateur.** Le build pèse quelques dizaines de Ko et se charge
+  instantanément (un export web Godot pèse plusieurs dizaines de Mo).
+- **La logique séparée du rendu est la forme naturelle** : `src/sim` est une bibliothèque pure,
+  testée en headless par Vitest en moins d'une seconde, sans binaire de moteur dans la CI.
+- **Le déterminisme est gratuit** (pas fixe + graine), ce qui servira au Roi hérité et aux replays.
+- **Tout est vérifiable automatiquement** : le jeu est piloté dans un vrai navigateur pendant le
+  développement.
+
+Ce qu'on perd, honnêtement :
+
+- **Pas d'éditeur** (scènes, animation, tuiles). Compensé par des fichiers de données et, plus
+  tard, des outils standards (Aseprite, Tiled/LDtk) qui exportent du JSON.
+- **Steam n'est pas un export natif** : il faudra emballer le jeu (Electron ou Tauri) et brancher
+  Steamworks via une bibliothèque tierce. C'est une voie éprouvée par des jeux commerciaux, mais
+  c'est un travail à prévoir, et les consoles seraient un portage.
+- **Canvas 2D suffit pour des formes et des sprites basse résolution**, pas pour un éclairage ou
+  des shaders ambitieux. Le rendu est isolé dans `src/game/render` : le remplacer par un rendu
+  WebGL (PixiJS par exemple) ne touche pas la simulation.
+
+Si Lucas préfère Godot après avoir joué, la simulation se porte : les données JSON et les règles
+restent, seul le code est à réécrire. Le plus tôt est le mieux.
+
+### Principes
+
+- Résolution interne **480 × 270**, mise à l'échelle sans lissage.
+- Unités : pixels, secondes pour les vitesses, **images** pour les durées de combat.
+- `GameConfig` = `tuning` + `attacks` + `enemies` + `grafts` + `room` : la ressource unique de
+  configuration, découpée en cinq fichiers JSON par domaine, entièrement modifiable en direct.
+- Aléatoire : `mulberry32` à graine, état dans le monde. Graine par l'URL : `?seed=123`.
+- Le monde publie une liste d'événements par pas (`hit`, `death`, `eat`, `pulse`…) : le rendu en
+  tire particules, tremblement d'écran et ondes d'écholocalisation.
+
+### Debug
+
+- **F1** : overlay (hitboxes, état du personnage, images/s, graine).
+- **F2** : panneau de réglage en direct de toute la configuration, sauvegardé dans le navigateur,
+  exportable en JSON ; boutons pour donner des éléments, relancer la salle, forcer la vision.
+- **P** : pause, **O** : avancer d'une image.
+
+## 6. Images
+
+Style visé : pixel art sombre, dense, baroque, basse résolution, palette restreinte, **or réservé
+à la grâce dorée**. La livraison 1 n'utilise que des formes simples. Le pipeline proposé et ses
+limites sont dans `docs/ART_PIPELINE.md`.
+
+## 7. Livraison 1 : une salle
+
+Sans menu, sans histoire, sans génération de niveau.
+
+1. Le glob roule et peut se jeter sur un ennemi.
+2. Un ennemi tombe du ciel et meurt ; le glob le mange et obtient jambes et gueule.
+3. Une cuve permet de greffer, avec l'option aléatoire.
+4. Avec des jambes : marche et saut. Avec une gueule : morsure.
+5. Deux autres ennemis, dont un aux reflets dorés ; taux de drop réels.
+6. Yeux et carapace en drop, avec leurs effets (les quatre emplacements sont implémentés).
+
+Ennemis : la **charogne céleste** (tombe et meurt), le **rampant** (corps à corps, physique, doré
+dans la salle) et le **crieur** (tire un orbe psychique).
+
+## 8. Valeurs par défaut choisies faute de règle
+
+Toutes en configuration, toutes à valider :
+
+| Sujet | Défaut | Clé |
+| --- | --- | --- |
+| Élément remplacé dans une cuve | perdu | `tuning.vat.replacedGraftReturns` |
+| Récompense de la mutation aléatoire | 15 ichor + 20 PV | `tuning.vat.randomReward*` |
+| Monnaie | « ichor », sans usage pour l'instant | — |
+| Usages d'une cuve | illimités | — |
+| Manger | automatique en restant sur le cadavre ; soigne un peu | `tuning.eat.*` |
+| Ennemis de la salle | une nouvelle vague tombe du ciel après la mort des deux | `tuning.room.respawnSeconds` (0 = jamais) |
+| Mort du joueur | la salle recommence, corps et inventaire perdus | — |
+| Esquive | disponible dès le départ, même en boule | `tuning.dodge.*` |
+| Ennemi doré | PV, dégâts et vitesse multipliés | `tuning.golden.*` |
+| Écholocalisation | onde périodique émise par le glob ; les chocs en émettent aussi | `tuning.echo.*` |
+
+## 9. Questions ouvertes
+
+Voir le compte rendu de livraison ; les décisions prises sont reportées ici.
