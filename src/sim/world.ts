@@ -67,7 +67,8 @@ function updateEating(world: World): void {
   const p = world.player;
   const t = world.cfg.tuning.eat;
   if (p.state !== 'free') return;
-  const corpse = world.corpses.find((c) => c.grounded && overlaps(c, p));
+  const reach = { x: p.x - t.reach, y: p.y, w: p.w + t.reach * 2, h: p.h };
+  const corpse = world.corpses.find((c) => c.grounded && overlaps(c, reach));
   if (!corpse) return;
   const seconds = p.profile.flags.devour ? t.devourSeconds : t.absorbSeconds;
   corpse.progress += 1 / Math.max(1, seconds * 60);

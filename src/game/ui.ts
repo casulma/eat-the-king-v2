@@ -1,0 +1,172 @@
+import { getEnemyDef } from '../sim/config';
+import { describeCell } from '../sim/grafts';
+import { hitboxRect } from '../sim/physics';
+import { SLOTS } from '../sim/types';
+import type { Rect, World } from '../sim/types';
+import { nearbyVat } from '../sim/vat';
+import type { Fx } from './fx';
+import { graftName } from './menu';
+import type { VatMenu } from './menu';
+import { PAL, VIEW_H, VIEW_W } from './render';
+import type { Renderer } from './render';
+
+const FONT = 'ui-monospace, "DejaVu Sans Mono", Menlo, Consolas, monospace';
+
+/** Draws crisp text and boxes over the low-resolution game, in game-pixel coordinates. */
+export class Ui {
+  private s = 1;
+  constructor(private readonly ctx: CanvasRenderingContext2D) {}
+
+  begin(scale: number): void {
+    this.s = scale;
+  }
+
+  text(str: string, x: number, y: number, color: string = PAL.white, size = 7, align: CanvasTextAlign = 'left'): void {
+    const ctx = this.ctx;
+    ctx.font = `${Math.round(size * this.s)}px ${FONT}`;
+    ctx.textAlign = align;
+    ctx.textBaseline = 'top';
+    ctx.fillStyle = 'rgba(0,0,0,0.8)';
+    ctx.fillText(str, Math.round(x * this.s) + 1, Math.round(y * this.s) + 1);
+    ctx.fillStyle = color;
+    ctx.fillText(str, Math.round(x * this.s), Math.round(y * this.s));
+  }
+
+  wrap(str: string, x: number, y: number, maxWidth: number, color: string, size = 7): number {
+    const ctx = this.ctx;
+    ctx.font = `${Math.round(size * this.s)}px ${FONT}`;
+    let line = '';
+    let cy = y;
+    for (const word of str.split(' ')) {
+      const next = line ? `${line} ${word}` : word;
+      if (ctx.measureText(next).width > maxWidth * this.s && line) {
+        this.text(line, x, cy, color, size);
+        line = word;
+        cy += size + 3;
+      } else line = next;
+    }
+    if (line) this.text(line, x, cy, color, size);
+    return cy + size + 3;
+  }
+
+  box(r: Rect, fill: string | null, stroke: string | null): void {
+    const ctx = this.ctx;
+    const s = this.s;
+    if (fill) {
+      ctx.fillStyle = fill;
+      ctx.fillRect(r.x * s, r.y * s, r.w * s, r.h * s);
+    }
+    if (stroke) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = Math.max(1, Math.round(s / 3));
+      ctx.strokeRect(r.x * s, r.y * s, r.w * s, r.h * s);
+    }
+  }
+
+  hud(world: World, fx: Fx, renderer: Renderer): void {
+    const p = world.player;
+    this.box({ x: 8, y: 8, w: 102, h: 7 }, PAL.void, PAL.stoneEdge);
+    this.box({ x: 9, y: 9, w: Math.max(0, (100 * p.hp) / p.maxHp), h: 5 }, PAL.flesh, null);
+    this.text(`${Math.ceil(p.hp)}/${p.maxHp}`, 114, 8, PAL.white, 6);
+    this.text(`Ichor ${p.ichor}`, 160, 8, PAL.bile, 6);
+
+    let y = 20;
+    for (const slot of SLOTS) {
+      const g = p.body[slot];
+      const label = g ? describeCell(world.cfg, g, slot).name : '—';
+      this.text(`${world.cfg.grafts.slots[slot]}`, 8, y, '#6d6474', 6);
+      this.text(label, 40, y, g?.golden ? PAL.gold : PAL.bone, 6);
+      y += 9;
+    }
+    if (p.inventory.length > 0) {
+      this.text(`Sac : ${p.inventory.map((g) => graftName(world, g)).join(', ')}`, 8, y + 2, PAL.bile, 6);
+    }
+
+    const atk = p.profile.attacks;
+    const hints = [
+      `J ${atk.attack?.def.name ?? '—'}`,
+      `K ${atk.special?.def.name ?? '—'}`,
+      'L Esquive',
+      p.profile.stats.jumpPower > 0 ? 'Espace Saut' : '',
+    ].filter(Boolean);
+    this.text(hints.join('   '), 8, VIEW_H - 12, '#8a8090', 6);
+    this.text('F1 debug   F2 réglages', VIEW_W - 8, VIEW_H - 12, '#4a4450', 6, 'right');
+
+    fx.toasts.forEach((t, i) => {
+      this.text(t.text, VIEW_W / 2, 30 + i * 11, t.gold ? PAL.gold : PAL.white, 8, 'center');
+    });
+    for (const t of fx.texts) {
+      this.text(t.text, t.x + renderer.offsetX, t.y, t.color, 6, 'center');
+    }
+
+    if (world.mode === 'play') {
+      const vat = world.cfg.room.vats[nearbyVat(world)];
+      if (vat) this.text('E  Cuve', vat.x + renderer.offsetX, vat.y - 46, PAL.bile, 7, 'center');
+    }
+    if (world.mode === 'dead') {
+      this.box({ x: 0, y: 0, w: VIEW_W, h: VIEW_H }, 'rgba(0,0,0,0.55)', null);
+      this.text('Vous retournez à la boue.', VIEW_W / 2, VIEW_H / 2 - 8, PAL.flesh, 12, 'center');
+    }
+  }
+
+  vatMenu(world: World, menu: VatMenu): void {
+    const panel = { x: 70, y: 34, w: 340, h: 202 };
+    this.box({ x: 0, y: 0, w: VIEW_W, h: VIEW_H }, 'rgba(0,0,0,0.6)', null);
+    this.box(panel, 'rgba(10,12,8,0.96)', PAL.bile);
+    this.text(menu.title(world), panel.x + 12, panel.y + 10, PAL.bile, 10);
+    if (menu.message) this.text(menu.message, panel.x + 12, panel.y + 26, PAL.bone, 7);
+
+    const rows = menu.rows(world);
+    let y = panel.y + 42;
+    rows.forEach((row, i) => {
+      const selected = i === menu.cursor;
+      if (selected) this.box({ x: panel.x + 8, y: y - 2, w: panel.w - 16, h: 12 }, 'rgba(111,143,58,0.22)', null);
+      const color = row.disabled ? '#4a4450' : row.gold ? PAL.gold : selected ? PAL.white : PAL.bone;
+      this.text(`${selected ? '›' : ' '} ${row.label}`, panel.x + 12, y, color, 8);
+      y += 13;
+    });
+
+    const detail = rows[menu.cursor]?.detail;
+    if (detail) this.wrap(detail, panel.x + 12, panel.y + panel.h - 44, panel.w - 24, PAL.white, 7);
+    this.text('↑↓ choisir   Entrée / J valider   L / Échap retour', panel.x + 12, panel.y + panel.h - 13, '#6d6474', 6);
+  }
+
+  /** Debug overlay: hitboxes, character state, frame rate. */
+  debug(world: World, renderer: Renderer, fps: number, stepsPerSecond: number): void {
+    const ox = renderer.offsetX;
+    const rect = (r: Rect, color: string): void => this.box({ x: r.x + ox, y: r.y, w: r.w, h: r.h }, null, color);
+    for (const s of world.cfg.room.solids) rect(s, 'rgba(120,120,140,0.5)');
+    const p = world.player;
+    rect(p, p.iframes > 0 || (p.state === 'dodge' && p.stateFrame < world.cfg.tuning.dodge.iframes) ? '#4fd0ff' : '#5dff7a');
+    const a = p.attack;
+    if (p.state === 'attack' && a?.hitbox) {
+      const active = p.stateFrame >= a.startup && p.stateFrame < a.startup + a.active;
+      rect(hitboxRect(p, p.facing, a.hitbox), active ? '#ff3030' : 'rgba(255,220,80,0.6)');
+    }
+    for (const e of world.enemies) {
+      rect(e, '#ff9a3c');
+      const ea = getEnemyDef(world.cfg, e.type).attack;
+      if (ea?.hitbox && (e.state === 'strike' || e.state === 'windup')) {
+        rect(hitboxRect(e, e.facing, ea.hitbox), e.state === 'strike' ? '#ff3030' : 'rgba(255,220,80,0.6)');
+      }
+      this.text(`${e.state} ${e.hp}`, e.x + ox + e.w / 2, e.y - 14, '#ff9a3c', 5, 'center');
+    }
+    for (const c of world.corpses) rect(c, '#b06cff');
+    for (const pr of world.projectiles) rect(pr, '#ff40ff');
+    for (const v of world.cfg.room.vats) {
+      const range = world.cfg.tuning.vat.interactRange;
+      rect({ x: v.x - range, y: v.y - 24, w: range * 2, h: 24 }, 'rgba(111,143,58,0.6)');
+    }
+
+    const b = p.buffers;
+    const lines = [
+      `${fps.toFixed(0)} img/s   ${stepsPerSecond.toFixed(0)} pas/s   image ${world.frame}   graine ${world.seed}`,
+      `état ${p.state}:${p.stateFrame}${p.attackId ? ` (${p.attackId})` : ''}   sol ${p.grounded ? 'oui' : 'non'}   coyote ${p.coyote}`,
+      `pos ${p.x.toFixed(1)}, ${p.y.toFixed(1)}   vit ${p.vx.toFixed(0)}, ${p.vy.toFixed(0)}`,
+      `tampons saut ${b.jump} att ${b.attack} spé ${b.special} esq ${b.dodge}   invuln ${p.iframes}   hitstop ${world.hitstop}`,
+      `ennemis ${world.enemies.length}   cadavres ${world.corpses.length}   projectiles ${world.projectiles.length}`,
+    ];
+    this.box({ x: VIEW_W - 232, y: 4, w: 228, h: lines.length * 8 + 4 }, 'rgba(0,0,0,0.7)', null);
+    lines.forEach((line, i) => this.text(line, VIEW_W - 229, 6 + i * 8, '#9dff9d', 5.5));
+  }
+}

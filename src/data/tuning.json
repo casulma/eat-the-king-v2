@@ -15,7 +15,7 @@
     "stompBounce": 280,
     "maxDamageReduction": 0.85
   },
-  "eat": { "absorbSeconds": 2.5, "devourSeconds": 0.45, "heal": 8 },
+  "eat": { "reach": 8, "absorbSeconds": 2.5, "devourSeconds": 0.45, "heal": 8 },
   "drops": {
     "baseChance": 0.45,
     "goldenEnemyChance": 0.8,
