@@ -1,53 +1,300 @@
 {
   "lunge": {
-    "name": "Se jeter", "startup": 7, "active": 14, "recovery": 14, "cancelFrom": 27,
-    "hitbox": { "x": -9, "y": 0, "w": 20, "h": 18 },
-    "damage": 8, "knockback": { "x": 160, "y": -110 }, "hitstop": 5, "hitstun": 16,
-    "impulse": { "x": 250, "y": -170 }, "recoil": { "x": -90, "y": -130 }, "moveControl": 0, "type": "physical"
+    "name": "Se jeter",
+    "startup": 7,
+    "active": 14,
+    "recovery": 14,
+    "cancelFrom": 27,
+    "hitbox": {
+      "x": -9,
+      "y": 0,
+      "w": 20,
+      "h": 18
+    },
+    "damage": 8,
+    "knockback": {
+      "x": 160,
+      "y": -110
+    },
+    "hitstop": 5,
+    "hitstun": 16,
+    "impulse": {
+      "x": 250,
+      "y": -170
+    },
+    "recoil": {
+      "x": -90,
+      "y": -130
+    },
+    "moveControl": 0,
+    "type": "physical"
   },
   "bite": {
-    "name": "Morsure", "startup": 5, "active": 4, "recovery": 13, "cancelFrom": 14,
-    "hitbox": { "x": 3, "y": -1, "w": 17, "h": 14 },
-    "damage": 16, "knockback": { "x": 150, "y": -70 }, "hitstop": 6, "hitstun": 18,
-    "impulse": { "x": 70, "y": 0 }, "moveControl": 0.3, "type": "physical"
+    "name": "Morsure",
+    "startup": 5,
+    "active": 4,
+    "recovery": 13,
+    "cancelFrom": 14,
+    "hitbox": {
+      "x": 3,
+      "y": -8,
+      "w": 17,
+      "h": 14
+    },
+    "damage": 16,
+    "knockback": {
+      "x": 150,
+      "y": -70
+    },
+    "hitstop": 6,
+    "hitstun": 18,
+    "impulse": {
+      "x": 70,
+      "y": 0
+    },
+    "moveControl": 0.3,
+    "type": "physical"
   },
-  "bite_golden": { "extends": "bite", "name": "Morsure dorée", "damage": 20, "healOnHit": 4 },
+  "bite_golden": {
+    "extends": "bite",
+    "name": "Morsure dorée",
+    "damage": 20,
+    "healOnHit": 4
+  },
   "pounce": {
-    "name": "Bond plongeant", "startup": 8, "active": 20, "recovery": 12, "cancelFrom": 32,
-    "hitbox": { "x": -9, "y": 2, "w": 22, "h": 20 },
-    "damage": 14, "knockback": { "x": 200, "y": -150 }, "hitstop": 7, "hitstun": 20,
-    "impulse": { "x": 290, "y": -300 }, "recoil": { "x": -70, "y": -160 }, "moveControl": 0.2, "type": "physical"
+    "name": "Bond plongeant",
+    "startup": 8,
+    "active": 20,
+    "recovery": 12,
+    "cancelFrom": 32,
+    "hitbox": {
+      "x": -9,
+      "y": -5,
+      "w": 22,
+      "h": 20
+    },
+    "damage": 14,
+    "knockback": {
+      "x": 200,
+      "y": -150
+    },
+    "hitstop": 7,
+    "hitstun": 20,
+    "impulse": {
+      "x": 290,
+      "y": -300
+    },
+    "recoil": {
+      "x": -70,
+      "y": -160
+    },
+    "moveControl": 0.2,
+    "type": "physical"
   },
-  "pounce_golden": { "extends": "pounce", "name": "Bond doré", "damage": 19, "startup": 6 },
+  "pounce_golden": {
+    "extends": "pounce",
+    "name": "Bond doré",
+    "damage": 19,
+    "startup": 6
+  },
   "kick": {
-    "name": "Ruade", "startup": 6, "active": 4, "recovery": 16, "cancelFrom": 17,
-    "hitbox": { "x": 3, "y": 2, "w": 23, "h": 10 },
-    "damage": 10, "knockback": { "x": 340, "y": -160 }, "hitstop": 7, "hitstun": 24,
-    "impulse": { "x": 40, "y": 0 }, "moveControl": 0.2, "type": "physical"
+    "name": "Ruade",
+    "startup": 6,
+    "active": 4,
+    "recovery": 16,
+    "cancelFrom": 17,
+    "hitbox": {
+      "x": 3,
+      "y": 2,
+      "w": 23,
+      "h": 10
+    },
+    "damage": 10,
+    "knockback": {
+      "x": 340,
+      "y": -160
+    },
+    "hitstop": 7,
+    "hitstun": 24,
+    "impulse": {
+      "x": 40,
+      "y": 0
+    },
+    "moveControl": 0.2,
+    "type": "physical"
   },
-  "kick_golden": { "extends": "kick", "name": "Ruade dorée", "damage": 13, "knockback": { "x": 430, "y": -200 } },
+  "kick_golden": {
+    "extends": "kick",
+    "name": "Ruade dorée",
+    "damage": 13,
+    "knockback": {
+      "x": 430,
+      "y": -200
+    }
+  },
   "arm_bite": {
-    "name": "Bras-gueules", "startup": 6, "active": 5, "recovery": 14, "cancelFrom": 17,
-    "hitbox": { "x": 5, "y": 0, "w": 27, "h": 12 },
-    "damage": 12, "knockback": { "x": 120, "y": -60 }, "hitstop": 5, "hitstun": 16,
-    "impulse": { "x": 50, "y": 0 }, "moveControl": 0.3, "healOnHit": 3, "type": "physical"
+    "name": "Bras-gueules",
+    "startup": 6,
+    "active": 5,
+    "recovery": 14,
+    "cancelFrom": 17,
+    "hitbox": {
+      "x": 5,
+      "y": 0,
+      "w": 27,
+      "h": 12
+    },
+    "damage": 12,
+    "knockback": {
+      "x": 120,
+      "y": -60
+    },
+    "hitstop": 5,
+    "hitstun": 16,
+    "impulse": {
+      "x": 50,
+      "y": 0
+    },
+    "moveControl": 0.3,
+    "healOnHit": 3,
+    "type": "physical"
   },
-  "arm_bite_golden": { "extends": "arm_bite", "name": "Bras-gueules dorés", "damage": 15, "healOnHit": 6 },
+  "arm_bite_golden": {
+    "extends": "arm_bite",
+    "name": "Bras-gueules dorés",
+    "damage": 15,
+    "healOnHit": 6
+  },
   "tear": {
-    "name": "Larme", "startup": 8, "active": 1, "recovery": 14, "cancelFrom": 15,
-    "projectile": { "speed": 300, "lifeFrames": 50, "w": 6, "h": 6, "pierce": false },
-    "damage": 9, "knockback": { "x": 90, "y": -30 }, "hitstop": 3, "hitstun": 10,
-    "moveControl": 0.4, "type": "psychic"
+    "name": "Larme",
+    "startup": 8,
+    "active": 1,
+    "recovery": 14,
+    "cancelFrom": 15,
+    "projectile": {
+      "speed": 300,
+      "lifeFrames": 50,
+      "w": 6,
+      "h": 6,
+      "pierce": false
+    },
+    "damage": 9,
+    "knockback": {
+      "x": 90,
+      "y": -30
+    },
+    "hitstop": 3,
+    "hitstun": 10,
+    "moveControl": 0.4,
+    "type": "psychic"
   },
   "tear_golden": {
-    "extends": "tear", "name": "Larme dorée", "damage": 12,
-    "projectile": { "speed": 340, "lifeFrames": 55, "w": 7, "h": 7, "pierce": true }
+    "extends": "tear",
+    "name": "Larme dorée",
+    "damage": 12,
+    "projectile": {
+      "speed": 340,
+      "lifeFrames": 55,
+      "w": 7,
+      "h": 7,
+      "pierce": true
+    }
   },
   "mace": {
-    "name": "Masse de chitine", "startup": 14, "active": 5, "recovery": 22, "cancelFrom": 31,
-    "hitbox": { "x": 1, "y": -4, "w": 27, "h": 22 },
-    "damage": 34, "knockback": { "x": 280, "y": -200 }, "hitstop": 11, "hitstun": 28,
-    "impulse": { "x": 40, "y": 0 }, "moveControl": 0, "type": "physical"
+    "name": "Masse de chitine",
+    "startup": 14,
+    "active": 5,
+    "recovery": 22,
+    "cancelFrom": 31,
+    "hitbox": {
+      "x": 1,
+      "y": -4,
+      "w": 27,
+      "h": 22
+    },
+    "damage": 34,
+    "knockback": {
+      "x": 280,
+      "y": -200
+    },
+    "hitstop": 11,
+    "hitstun": 28,
+    "impulse": {
+      "x": 40,
+      "y": 0
+    },
+    "moveControl": 0,
+    "type": "physical"
   },
-  "mace_golden": { "extends": "mace", "name": "Masse dorée", "damage": 44, "startup": 12 }
+  "mace_golden": {
+    "extends": "mace",
+    "name": "Masse dorée",
+    "damage": 44,
+    "startup": 12
+  },
+  "gaze": {
+    "name": "Regard",
+    "startup": 9,
+    "active": 6,
+    "recovery": 16,
+    "cancelFrom": 22,
+    "hitbox": {
+      "x": 4,
+      "y": -8,
+      "w": 46,
+      "h": 14
+    },
+    "damage": 5,
+    "knockback": {
+      "x": 20,
+      "y": 0
+    },
+    "hitstop": 4,
+    "hitstun": 55,
+    "moveControl": 0.2,
+    "type": "psychic"
+  },
+  "gaze_golden": {
+    "extends": "gaze",
+    "name": "Regard doré",
+    "damage": 8,
+    "hitstun": 75,
+    "hitbox": {
+      "x": 4,
+      "y": -8,
+      "w": 60,
+      "h": 16
+    }
+  },
+  "peck": {
+    "name": "Coup de bec",
+    "startup": 3,
+    "active": 3,
+    "recovery": 11,
+    "cancelFrom": 9,
+    "hitbox": {
+      "x": 3,
+      "y": -8,
+      "w": 15,
+      "h": 10
+    },
+    "damage": 11,
+    "knockback": {
+      "x": 90,
+      "y": -40
+    },
+    "hitstop": 7,
+    "hitstun": 14,
+    "impulse": {
+      "x": 50,
+      "y": 0
+    },
+    "moveControl": 0.5,
+    "type": "physical"
+  },
+  "peck_golden": {
+    "extends": "peck",
+    "name": "Bec doré",
+    "damage": 15
+  }
 }

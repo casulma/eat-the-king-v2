@@ -77,21 +77,20 @@ export function poseOf(world: World, fx: Fx): GlobPose {
   let sx = 1;
   let sy = 1;
   if (p.state === 'dodge') {
-    sx = 1.3;
-    sy = 0.72;
-  } else if (attack?.phase === 'startup') {
-    sx = 0.88;
-    sy = 1.1;
+    sx = 1.25;
+    sy = 0.78;
   } else if (!p.grounded) {
     sy = 1 + Math.min(0.22, Math.abs(p.vy) / 1800);
     sx = 2 - sy;
   }
+  const bare = Object.values(p.body).every((g) => g === null);
   return {
     x: Math.round(p.x + p.w / 2),
-    y: Math.round(walk ? p.y + GLOB_R : p.y + p.h - GLOB_R),
+    ground: Math.round(p.y + p.h),
     facing: p.facing,
     body: p.body,
-    walk,
+    standing: walk,
+    ball: bare || p.state === 'dodge',
     grounded: p.grounded,
     frame: world.frame,
     stride: p.x / 4,
@@ -383,12 +382,14 @@ export class Renderer {
     const left = Math.round(VIEW_W / 2 - (SPRITE * zoom) / 2) + shake;
     const top = Math.round(84 - (SPRITE * zoom) / 2 + bob);
     const body = attached ? anim.after : anim.before;
+    const standing = body.legs?.element === 'legs';
     const pose: GlobPose = {
-      x: SPRITE / 2,
-      y: SPRITE / 2,
+      x: SPRITE / 2 - 2,
+      ground: standing ? SPRITE / 2 + 22 : SPRITE / 2 + 12,
       facing: 1,
       body,
-      walk: body.legs?.element === 'legs',
+      standing,
+      ball: false,
       grounded: false,
       frame,
       stride: 0,
@@ -510,16 +511,21 @@ export class Renderer {
     const pose = poseOf(world, fx);
     ctx.strokeStyle = p.state === 'hurt' ? '#fff' : `rgba(${PAL.echo}, 0.75)`;
     ctx.beginPath();
-    ctx.ellipse(pose.x, pose.y, GLOB_R * pose.sx, GLOB_R * pose.sy, 0, 0, Math.PI * 2);
-    ctx.stroke();
-    if (pose.walk) {
-      ctx.beginPath();
-      for (const i of [-3, 3]) {
-        ctx.moveTo(pose.x + i, pose.y + GLOB_R);
-        ctx.lineTo(pose.x + i + Math.sin(pose.stride + i) * 3, p.y + p.h);
+    if (pose.ball) {
+      ctx.ellipse(pose.x, pose.ground - GLOB_R, GLOB_R * pose.sx, GLOB_R * pose.sy, 0, 0, Math.PI * 2);
+    } else {
+      const hip = pose.standing ? pose.ground - 11 : pose.ground - 1;
+      ctx.ellipse(pose.x, hip - 6, 6.5, 8, 0, 0, Math.PI * 2);
+      ctx.moveTo(pose.x + pose.facing + 5, hip - 17);
+      ctx.arc(pose.x + pose.facing, hip - 17, 5, 0, Math.PI * 2);
+      if (pose.standing) {
+        for (const i of [-3, 3]) {
+          ctx.moveTo(pose.x + i, hip);
+          ctx.lineTo(pose.x + i + Math.sin(pose.stride + i) * 3, pose.ground);
+        }
       }
-      ctx.stroke();
     }
+    ctx.stroke();
     const a = p.attack;
     if (p.state === 'attack' && a?.hitbox && p.stateFrame >= a.startup && p.stateFrame < a.startup + a.active) {
       const box = hitboxRect(p, p.facing, a.hitbox);

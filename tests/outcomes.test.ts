@@ -3,19 +3,19 @@ import { defaultConfig } from '../src/sim/config';
 import { damageEnemy } from '../src/sim/combat';
 import { spawnEnemy } from '../src/sim/enemies';
 import { emptyBody, resolveProfile } from '../src/sim/grafts';
-import type { Graft } from '../src/sim/types';
+import type { Graft, Slot } from '../src/sim/types';
 import { applyGraft, rollOutcome } from '../src/sim/vat';
 import { createWorld } from '../src/sim/world';
 import { quietWorld, run } from './helpers';
 
 const cfg = defaultConfig();
-const profile = (slot: 'head' | 'arms' | 'legs' | 'back', graft: Graft) =>
+const profile = (slot: Slot, graft: Graft) =>
   resolveProfile(cfg, { ...emptyBody(), [slot]: graft });
 
 describe('graft outcomes', () => {
   it('necrosis weakens a graft, vigour strengthens it', () => {
     const dmg = (outcome: string): number =>
-      profile('head', { element: 'maw', golden: false, outcome }).attacks.special!.def.damage;
+      profile('jaw', { element: 'maw', golden: false, outcome }).attacks.special!.def.damage;
     expect(dmg('necrosed')).toBeLessThan(dmg('normal'));
     expect(dmg('thriving')).toBeGreaterThan(dmg('normal'));
 
@@ -26,14 +26,14 @@ describe('graft outcomes', () => {
   });
 
   it('necrosed eyes see poorly instead of fully', () => {
-    const bad = profile('head', { element: 'eyes', golden: false, outcome: 'necrosed' });
+    const bad = profile('skull', { element: 'eyes', golden: false, outcome: 'necrosed' });
     expect(bad.fullVision).toBe(false);
     expect(bad.vision[0]).toMatchObject({ mode: 'radius' });
-    expect(profile('head', { element: 'eyes', golden: false, outcome: 'thriving' }).fullVision).toBe(true);
+    expect(profile('skull', { element: 'eyes', golden: false, outcome: 'thriving' }).fullVision).toBe(true);
   });
 
   it('a degenerate graft grows tissue that trades one thing for another', () => {
-    const p = profile('head', { element: 'maw', golden: false, outcome: 'degenerate', mutation: 'tumor' });
+    const p = profile('jaw', { element: 'maw', golden: false, outcome: 'degenerate', mutation: 'tumor' });
     expect(p.stats.damageMult).toBeGreaterThan(1);
     expect(p.stats.moveSpeedMult).toBeLessThan(1);
     for (const m of Object.values(cfg.grafts.mutations)) expect(m.effects.length).toBeGreaterThanOrEqual(2);
@@ -69,12 +69,12 @@ describe('graft outcomes', () => {
     const w = quietWorld(1, (c) => {
       for (const [id, o] of Object.entries(c.grafts.outcomes)) o.weight = id === 'rejected' ? 1 : 0;
     });
-    w.player.body.head = { element: 'maw', golden: false, outcome: 'normal' };
+    w.player.body.jaw = { element: 'maw', golden: false, outcome: 'normal' };
     w.player.inventory = [{ element: 'eyes', golden: false }];
-    const r = applyGraft(w, 0, 'head')!;
+    const r = applyGraft(w, 0, 'jaw')!;
     expect(r.rejected).toBe(true);
     expect(w.player.inventory).toEqual([]);
-    expect(w.player.body.head?.element).toBe('maw');
+    expect(w.player.body.jaw?.element).toBe('maw');
   });
 });
 

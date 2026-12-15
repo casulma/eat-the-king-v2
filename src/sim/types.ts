@@ -13,7 +13,7 @@ export interface Rect {
   h: number;
 }
 
-export const SLOTS = ['head', 'arms', 'legs', 'back'] as const;
+export const SLOTS = ['skull', 'jaw', 'arms', 'torso', 'legs', 'back'] as const;
 export type Slot = (typeof SLOTS)[number];
 export type ElementId = string;
 export type DamageType = 'physical' | 'psychic';
@@ -103,6 +103,7 @@ export const STATS = [
   'maxHpBonus',
   'damageMult',
   'damageTakenMult',
+  'eatHeal',
 ] as const;
 /** Stats that multiply: their neutral value is 1. */
 export const MULT_STATS: readonly string[] = ['moveSpeedMult', 'damageMult', 'damageTakenMult'];

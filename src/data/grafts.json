@@ -1,7 +1,9 @@
 {
   "slots": {
-    "head": "Tête",
+    "skull": "Crâne",
+    "jaw": "Mâchoire",
     "arms": "Bras",
+    "torso": "Torse",
     "legs": "Jambes",
     "back": "Dos"
   },
@@ -169,8 +171,35 @@
     "legs": {
       "name": "Jambes",
       "cells": {
-        "head": {
-          "name": "Pattes crâniennes",
+        "skull": {
+          "name": "Couronne de pattes",
+          "desc": "Des pattes tâtent le noir autour de vous. Résiste un peu au recul.",
+          "effects": [
+            {
+              "type": "vision",
+              "mode": "radius",
+              "radius": 70
+            },
+            {
+              "type": "stat",
+              "stat": "knockbackResist",
+              "op": "add",
+              "value": 0.2
+            }
+          ],
+          "golden": {
+            "desc": "Tâte plus loin.",
+            "effects": [
+              {
+                "type": "vision",
+                "mode": "radius",
+                "radius": 110
+              }
+            ]
+          }
+        },
+        "jaw": {
+          "name": "Mandibules-pattes",
           "desc": "Bond plongeant (spécial).",
           "effects": [
             {
@@ -207,6 +236,35 @@
                 "type": "attack",
                 "button": "attack",
                 "attack": "kick_golden"
+              }
+            ]
+          }
+        },
+        "torso": {
+          "name": "Thorax à pattes",
+          "desc": "Court plus vite, tient mieux debout.",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "moveSpeedMult",
+              "op": "mul",
+              "value": 1.22
+            },
+            {
+              "type": "stat",
+              "stat": "knockbackResist",
+              "op": "add",
+              "value": 0.25
+            }
+          ],
+          "golden": {
+            "desc": "Encore plus rapide.",
+            "effects": [
+              {
+                "type": "stat",
+                "stat": "moveSpeedMult",
+                "op": "mul",
+                "value": 1.1
               }
             ]
           }
@@ -278,7 +336,34 @@
     "maw": {
       "name": "Gueule",
       "cells": {
-        "head": {
+        "skull": {
+          "name": "Crâne-gueule",
+          "desc": "Le crâne s'ouvre pour dévorer. Les cadavres soignent davantage.",
+          "effects": [
+            {
+              "type": "flag",
+              "flag": "devour"
+            },
+            {
+              "type": "stat",
+              "stat": "eatHeal",
+              "op": "add",
+              "value": 12
+            }
+          ],
+          "golden": {
+            "desc": "Soigne encore plus.",
+            "effects": [
+              {
+                "type": "stat",
+                "stat": "eatHeal",
+                "op": "add",
+                "value": 10
+              }
+            ]
+          }
+        },
+        "jaw": {
           "name": "Gueule",
           "desc": "Morsure (spécial). Dévore vite.",
           "effects": [
@@ -328,9 +413,9 @@
             ]
           }
         },
-        "legs": {
+        "torso": {
           "name": "Gueule ventrale",
-          "desc": "Blesse ce qu'elle piétine. Dévore vite.",
+          "desc": "Le ventre mord ce qu'il touche. Dévore vite.",
           "effects": [
             {
               "type": "stat",
@@ -344,13 +429,40 @@
             }
           ],
           "golden": {
-            "desc": "Piétinement plus cruel.",
+            "desc": "Morsure plus cruelle.",
             "effects": [
               {
                 "type": "stat",
                 "stat": "contactDamage",
                 "op": "add",
                 "value": 4
+              }
+            ]
+          }
+        },
+        "legs": {
+          "name": "Pieds-gueules",
+          "desc": "Mord en retombant sur l'ennemi. Dévore vite.",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "stompDamage",
+              "op": "add",
+              "value": 10
+            },
+            {
+              "type": "flag",
+              "flag": "devour"
+            }
+          ],
+          "golden": {
+            "desc": "Retombée plus féroce.",
+            "effects": [
+              {
+                "type": "stat",
+                "stat": "stompDamage",
+                "op": "add",
+                "value": 8
               }
             ]
           }
@@ -387,7 +499,7 @@
     "eyes": {
       "name": "Yeux",
       "cells": {
-        "head": {
+        "skull": {
           "name": "Yeux",
           "desc": "Vision complète.",
           "effects": [
@@ -402,6 +514,33 @@
               {
                 "type": "flag",
                 "flag": "seeLoot"
+              }
+            ]
+          }
+        },
+        "jaw": {
+          "name": "Regard",
+          "desc": "Un œil à la place de la bouche : son regard sidère (spécial). Vision en cône.",
+          "effects": [
+            {
+              "type": "attack",
+              "button": "special",
+              "attack": "gaze"
+            },
+            {
+              "type": "vision",
+              "mode": "cone",
+              "range": 150,
+              "halfAngleDeg": 28
+            }
+          ],
+          "golden": {
+            "desc": "Regard plus long, plus cruel.",
+            "effects": [
+              {
+                "type": "attack",
+                "button": "special",
+                "attack": "gaze_golden"
               }
             ]
           }
@@ -439,6 +578,33 @@
             ]
           }
         },
+        "torso": {
+          "name": "Torse aux cent yeux",
+          "desc": "Vision en cercle. Voit venir les attaques de l'esprit.",
+          "effects": [
+            {
+              "type": "vision",
+              "mode": "radius",
+              "radius": 120
+            },
+            {
+              "type": "stat",
+              "stat": "psychicResist",
+              "op": "add",
+              "value": 0.3
+            }
+          ],
+          "golden": {
+            "desc": "Cercle plus large.",
+            "effects": [
+              {
+                "type": "vision",
+                "mode": "radius",
+                "radius": 170
+              }
+            ]
+          }
+        },
         "legs": {
           "name": "Yeux plantaires",
           "desc": "Vision au ras du sol. Voit ce que contiennent les cadavres.",
@@ -471,13 +637,13 @@
             {
               "type": "vision",
               "mode": "radius",
-              "radius": 85
+              "radius": 75
             },
             {
               "type": "stat",
               "stat": "rearGuard",
               "op": "add",
-              "value": 0.4
+              "value": 0.5
             }
           ],
           "golden": {
@@ -486,7 +652,7 @@
               {
                 "type": "vision",
                 "mode": "radius",
-                "radius": 130
+                "radius": 120
               },
               {
                 "type": "stat",
@@ -502,7 +668,7 @@
     "carapace": {
       "name": "Carapace",
       "cells": {
-        "head": {
+        "skull": {
           "name": "Casque de chitine",
           "desc": "Protection physique et psychique.",
           "effects": [
@@ -510,7 +676,7 @@
               "type": "stat",
               "stat": "armor",
               "op": "add",
-              "value": 0.3
+              "value": 0.2
             },
             {
               "type": "stat",
@@ -543,6 +709,27 @@
             ]
           }
         },
+        "jaw": {
+          "name": "Bec de chitine",
+          "desc": "Coup de bec très rapide (spécial).",
+          "effects": [
+            {
+              "type": "attack",
+              "button": "special",
+              "attack": "peck"
+            }
+          ],
+          "golden": {
+            "desc": "Bec plus dur.",
+            "effects": [
+              {
+                "type": "attack",
+                "button": "special",
+                "attack": "peck_golden"
+              }
+            ]
+          }
+        },
         "arms": {
           "name": "Masses de chitine",
           "desc": "Coup lent, gros dégâts.",
@@ -560,6 +747,47 @@
                 "type": "attack",
                 "button": "attack",
                 "attack": "mace_golden"
+              }
+            ]
+          }
+        },
+        "torso": {
+          "name": "Plastron",
+          "desc": "Grosse armure et +20 PV, mais vous alourdit.",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "armor",
+              "op": "add",
+              "value": 0.35
+            },
+            {
+              "type": "stat",
+              "stat": "maxHpBonus",
+              "op": "add",
+              "value": 20
+            },
+            {
+              "type": "stat",
+              "stat": "moveSpeedMult",
+              "op": "mul",
+              "value": 0.93
+            }
+          ],
+          "golden": {
+            "desc": "Encore plus épais.",
+            "effects": [
+              {
+                "type": "stat",
+                "stat": "armor",
+                "op": "add",
+                "value": 0.1
+              },
+              {
+                "type": "stat",
+                "stat": "maxHpBonus",
+                "op": "add",
+                "value": 15
               }
             ]
           }

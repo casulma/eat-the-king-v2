@@ -44,29 +44,36 @@ La planète est gouvernée par un **Roi touché par la grâce dorée**. Le but :
 - **Greffes dorées** : meilleures statistiques, capacités légèrement différentes ou
   supplémentaires. Les ennemis aux reflets dorés ont plus de chances d'en donner.
 
-### Lecture des commandes par le corps
+### Le corps
 
-Chaque emplacement a un rôle fixe, pour que le joueur comprenne son corps sans tutoriel :
+Le protagoniste (nom de travail : **le Rebut**) commence en boule. Dès la première greffe, la
+boule s'étire en une silhouette presque humaine : tête, torse, bras mous. Avec des jambes il se
+tient debout (boîte de collision plus haute) ; sans jambes, le torse se traîne. En esquive, il se
+remet en boule.
+
+Six emplacements, un rôle fixe chacun, pour comprendre son corps sans tutoriel :
 
 | Emplacement | Rôle | Commande |
 | --- | --- | --- |
-| Bras | attaque principale | Attaque (J / X) — sans greffe aux bras : **se jeter** |
-| Tête | attaque secondaire, perception, protection | Spécial (K / Y) |
+| Crâne | perception, protection | — |
+| Mâchoire | attaque secondaire | Spécial (K / Y) |
+| Bras | attaque principale | Attaque (J / X) — sans greffe : **se jeter** |
+| Torse | passifs lourds | — |
 | Jambes | locomotion | déplacement, saut |
 | Dos | passifs | — |
 
-### Table éléments × emplacements (livraison 1)
+Un emplacement ne porte qu'une greffe. Remplacer une greffe demande une confirmation explicite.
 
-La source de vérité est `src/data/grafts.json`. Résumé :
+### Table éléments × emplacements
 
-| | Tête | Bras | Jambes | Dos |
-| --- | --- | --- | --- | --- |
-| **Jambes** | *Pattes crâniennes* : bond plongeant (spécial) | *Bras-pattes* : ruade à fort recul | *Jambes* : marche et saut à hauteur variable | *Pattes dorsales* : petit saut même sans jambes, +1 saut aérien |
-| **Gueule** | *Gueule* : morsure (spécial), dévore vite | *Bras-gueules* : morsure à allonge qui soigne | *Gueule ventrale* : blesse ce qu'elle piétine, dévore vite | *Gueule dorsale* : mord ceux qui frappent au corps à corps, dévore vite |
-| **Yeux** | *Yeux* : vision complète | *Yeux-pédoncules* : tir de larme à distance, vision en cône vers l'avant | *Yeux plantaires* : vision en bande au ras du sol, voit ce que contiennent les cadavres | *Yeux dorsaux* : vision en cercle proche, réduit les coups reçus de dos |
-| **Carapace** | *Casque de chitine* : protection physique et psychique | *Masses de chitine* : coup lent, gros dégâts | *Sabots de chitine* : piétinement en retombant, résiste au recul | *Dos blindé* : réduit les coups de dos, l'esquive devient une boule qui blesse |
+La source de vérité est `src/data/grafts.json` (24 cases, chacune avec une variante dorée). Résumé :
 
-Chaque case a une variante **dorée** (valeurs supérieures et un petit plus, voir le JSON).
+| | Crâne | Mâchoire | Bras | Torse | Jambes | Dos |
+| --- | --- | --- | --- | --- | --- | --- |
+| **Jambes** | *Couronne de pattes* : tâte le noir (petit cercle de vision) | *Mandibules-pattes* : bond plongeant | *Bras-pattes* : ruade à fort recul | *Thorax à pattes* : plus rapide | *Jambes* : marche et saut | *Pattes dorsales* : petit saut, +1 saut aérien |
+| **Gueule** | *Crâne-gueule* : dévore, les cadavres soignent plus | *Gueule* : morsure, dévore | *Bras-gueules* : morsure à allonge qui soigne | *Gueule ventrale* : mord au contact | *Pieds-gueules* : mord en retombant | *Gueule dorsale* : riposte au corps à corps |
+| **Yeux** | *Yeux* : vision complète | *Regard* : rayon qui sidère, cône de vision | *Yeux-pédoncules* : tir de larme, cône | *Torse aux cent yeux* : vision en cercle, résistance psychique | *Yeux plantaires* : vision au ras du sol, voit le butin | *Yeux dorsaux* : cercle proche, dos gardé |
+| **Carapace** | *Casque* : protection physique et psychique | *Bec* : coup très rapide | *Masses* : coup lent, gros dégâts | *Plastron* : armure et PV, plus lent | *Sabots* : piétinement, résiste au recul | *Dos blindé* : dos gardé, l'esquive blesse |
 
 ### Issue d'une greffe
 
@@ -95,7 +102,7 @@ Le code ne connaît pas les greffes, seulement ces primitives (`src/sim/grafts.t
 - `stat` : modifie une statistique du corps (`add`, `mul`, `max`).
   Stats : `jumpPower`, `airJumps`, `moveSpeedMult`, `armor`, `psychicResist`, `rearGuard`,
   `thorns`, `contactDamage`, `knockbackResist`, `stompDamage`, `dodgeDamage`, `maxHpBonus`,
-  `damageMult`, `damageTakenMult`.
+  `damageMult`, `damageTakenMult`, `eatHeal`.
 - `flag` : `walk` (marche au lieu de rouler), `devour` (mange vite), `seeLoot`.
 - `vision` : `full`, `radius`, `cone`, `band`. Sans aucune source : écholocalisation seule.
 - `attack` : associe une attaque de `attacks.json` au bouton `attack` ou `special`.
@@ -229,7 +236,7 @@ Sans menu, sans histoire, sans génération de niveau.
 3. Une cuve permet de greffer, avec l'option aléatoire.
 4. Avec des jambes : marche et saut. Avec une gueule : morsure.
 5. Deux autres ennemis, dont un aux reflets dorés ; taux de drop réels.
-6. Yeux et carapace en drop, avec leurs effets (les quatre emplacements sont implémentés).
+6. Yeux et carapace en drop, avec leurs effets (les six emplacements sont implémentés).
 
 Ennemis : la **charogne céleste** (tombe et meurt), le **rampant** (humanoïde difforme aux bras
 trop longs, corps à corps, doré dans la salle) et la **corolle** (fleur de chair flottante

@@ -18,7 +18,7 @@ function dummy(w: World, offset = 16, type = 'rampant'): Enemy {
 describe('player attacks', () => {
   it('bite: hits during active frames only, with hitstop and knockback', () => {
     const w = quietWorld();
-    setBody(w, { head: 'maw', legs: 'legs' });
+    setBody(w, { jaw: 'maw', legs: 'legs' });
     const e = dummy(w);
     const bite = w.player.profile.attacks.special!.def;
     stepWorld(w, input({ special: true }));
@@ -51,7 +51,7 @@ describe('player attacks', () => {
 
   it('recovery can be cancelled into a dodge from the cancel frame', () => {
     const w = quietWorld();
-    setBody(w, { head: 'maw' });
+    setBody(w, { jaw: 'maw' });
     const bite = w.player.profile.attacks.special!.def;
     stepWorld(w, input({ special: true }));
     run(w, bite.startup + 1);
@@ -67,7 +67,7 @@ describe('player attacks', () => {
   it('kills, leaves a corpse, and eating it is slow without a maw, fast with one', () => {
     const eatFrames = (maw: boolean): number => {
       const w = quietWorld(11);
-      if (maw) setBody(w, { head: 'maw' });
+      if (maw) setBody(w, { jaw: 'maw' });
       const e = dummy(w, 0);
       e.hp = 1;
       w.player.body.arms = { element: 'carapace', golden: false };
@@ -104,7 +104,7 @@ describe('player attacks', () => {
 
   it('passive bodies hurt: ventral maw on contact, hooves from above, armoured dodge', () => {
     const maw = quietWorld();
-    setBody(maw, { legs: 'maw' });
+    setBody(maw, { torso: 'maw' });
     const e1 = dummy(maw, 20);
     run(maw, 30, { moveX: 1 });
     expect(e1.hp).toBeLessThan(e1.maxHp);
@@ -155,10 +155,10 @@ describe('damage taken', () => {
     expect(damagePlayer(w, 20, 'physical', 0, { x: 0, y: 0 }, 0)).toBe(true);
   });
 
-  it('carapace on the head protects against physical and psychic damage', () => {
+  it('carapace on the skull protects against physical and psychic damage', () => {
     const w = quietWorld();
-    setBody(w, { head: 'carapace' });
-    expect(hit(w, 'physical')).toBe(14);
+    setBody(w, { skull: 'carapace' });
+    expect(hit(w, 'physical')).toBe(16);
     expect(hit(w, 'psychic')).toBe(10);
   });
 

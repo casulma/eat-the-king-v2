@@ -43,7 +43,7 @@ describe('the first room', () => {
     expect(w.frame).toBe(frame); // paused while grafting
 
     applyGraft(w, 1, 'legs');
-    applyGraft(w, 1, 'head');
+    applyGraft(w, 1, 'jaw');
     closeVat(w);
     expect(w.player.profile.flags.walk).toBe(true);
 

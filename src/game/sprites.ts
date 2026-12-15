@@ -52,12 +52,15 @@ function eyeball(ctx: Ctx, s: Shades, x: number, y: number, r: number, lx: numbe
 }
 
 export interface GlobPose {
-  /** Centre of the body ball. */
+  /** Horizontal centre, and the y of the ground under the feet. */
   x: number;
-  y: number;
+  ground: number;
   facing: 1 | -1;
   body: Body;
-  walk: boolean;
+  /** Upright on walking legs; otherwise the torso drags itself on the ground. */
+  standing: boolean;
+  /** Curled into its original ball: the bare glob, or any body while dodging. */
+  ball: boolean;
   grounded: boolean;
   frame: number;
   stride: number;
@@ -68,260 +71,390 @@ export interface GlobPose {
   attack: { button: Button; phase: 'startup' | 'active' | 'recovery'; k: number } | null;
 }
 
-function swing(p: GlobPose, button: Button): { phase: 'startup' | 'active' | 'recovery' | 'none'; k: number } {
-  return p.attack && p.attack.button === button ? p.attack : { phase: 'none', k: 0 };
+/** Anchor points of the humanoid body for one frame. Every graft is drawn relative to these. */
+interface Rig {
+  f: 1 | -1;
+  t: number;
+  hx: number;
+  hy: number;
+  tx: number;
+  ty: number;
+  try: number;
+  sx: number;
+  sy: number;
+  hip: number;
+  ground: number;
+  p: GlobPose;
 }
 
-type GraftPainter = (ctx: Ctx, s: Shades, p: GlobPose, gold: boolean, dead: boolean, big: number) => void;
+function rigOf(p: GlobPose): Rig {
+  const breathe = Math.sin(p.frame / 28) * 0.6;
+  const lean = p.attack?.phase === 'startup' ? -1 : p.attack?.phase === 'active' ? 2 : 0;
+  const hip = p.standing ? p.ground - 11 : p.ground - 1;
+  const ry = p.standing ? 8 : 7;
+  const ty = hip - ry + 2;
+  const tx = p.x + p.facing * lean * 0.5;
+  return {
+    f: p.facing,
+    t: p.frame,
+    tx,
+    ty,
+    try: ry,
+    hx: tx + p.facing * (1 + lean),
+    hy: ty - ry - 3 + breathe,
+    sx: tx + p.facing * 1,
+    sy: ty - ry + 3,
+    hip,
+    ground: p.ground,
+    p,
+  };
+}
+
+function swing(r: Rig, button: Button): { phase: 'startup' | 'active' | 'recovery' | 'none'; k: number } {
+  const a = r.p.attack;
+  return a && a.button === button ? a : { phase: 'none', k: 0 };
+}
+
+type GraftPainter = (ctx: Ctx, s: Shades, r: Rig, gold: boolean, dead: boolean, big: number) => void;
+const fleshOf = (s: Shades, gold: boolean, dead: boolean, c = '#7c2433'): string => (gold ? s.m : dead ? ROT.m : c);
 
 /**
- * One painter per cell of the element x slot table. Placeholder art written in code: each graft
- * is drawn large, at the anchor of its slot, so the body reads differently with every graft.
+ * One painter per cell of the element x slot table (24). Placeholder art written in code: each
+ * graft is drawn large, at the anchor of its slot, so the silhouette changes with every graft.
  */
 const PAINTERS: Record<string, GraftPainter> = {
-  'legs:legs': (ctx, s, p, _g, dead, big) => {
-    const { x, y, facing: f } = p;
-    const ground = y + GLOB_R + 10;
+  // ---- legs
+  'legs:skull': (ctx, s, r, _g, dead, big) => {
+    for (const i of [-2, -1, 1, 2]) {
+      const w = Math.sin(r.t / 11 + i * 1.7) * (dead ? 0.3 : 1.6);
+      const kx = r.hx + i * 4 * big;
+      const ky = r.hy - (dead ? 4 : 9 + Math.abs(i)) * big + w;
+      const tx = r.hx + i * 7 * big + w;
+      const ty = r.hy - (dead ? -2 : 3);
+      line(ctx, INK, 3, [r.hx + i, r.hy - 3, kx, ky, tx, ty]);
+      line(ctx, s.m, 1.6, [r.hx + i, r.hy - 3, kx, ky]);
+      line(ctx, s.l, 1.1, [kx, ky, tx, ty]);
+    }
+  },
+  'legs:jaw': (ctx, s, r, _g, dead, big) => {
+    const sw = swing(r, 'special');
+    const open = sw.phase === 'startup' ? 6 : sw.phase === 'active' ? 0.5 : 3 + Math.sin(r.t / 14) * 1;
+    const reach = (sw.phase === 'active' ? 13 : 8) * big;
+    for (const i of [-1, 1]) {
+      const kx = r.hx + r.f * reach * 0.6;
+      const ky = r.hy + 2 + i * (open + 2);
+      const tx = r.hx + r.f * reach;
+      const ty = r.hy + 2 + i * open * (dead ? 1.6 : 0.4);
+      line(ctx, INK, 3.2, [r.hx + r.f * 3, r.hy + 2 + i, kx, ky, tx, ty]);
+      line(ctx, s.m, 1.8, [r.hx + r.f * 3, r.hy + 2 + i, kx, ky]);
+      line(ctx, s.l, 1.3, [kx, ky, tx, ty]);
+    }
+  },
+  'legs:arms': (ctx, s, r, _g, dead, big) => {
+    const sw = swing(r, 'attack');
+    const f = r.f;
+    const reach = (sw.phase === 'active' ? 19 : sw.phase === 'startup' ? 4 : 9) * big;
+    const ex = r.sx + f * reach * 0.5;
+    const ey = sw.phase === 'active' ? r.sy + 2 : sw.phase === 'startup' ? r.sy - 5 : r.sy + 6 + (dead ? 3 : 0);
+    const tx = r.sx + f * reach;
+    const ty = sw.phase === 'active' ? r.sy + 3 : r.sy + 11;
+    line(ctx, INK, 5, [r.sx, r.sy, ex, ey, tx, ty]);
+    line(ctx, s.m, 3, [r.sx, r.sy, ex, ey]);
+    line(ctx, s.l, 2.2, [ex, ey, tx, ty]);
+    for (const k of [-2, 0, 2]) line(ctx, s.l, 1.2, [tx, ty, tx + f * 4, ty + k]);
+  },
+  'legs:torso': (ctx, s, r, _g, dead, big) => {
+    for (let i = 0; i < 3; i++) {
+      const y = r.ty - 4 + i * 4;
+      const w = Math.sin(r.t / 7 + i * 2) * (dead ? 0.2 : 1.8);
+      const kx = r.tx + r.f * (8 + i) * big;
+      line(ctx, INK, 2.8, [r.tx + r.f * 4, y, kx, y - 2 + w, kx + r.f * 2, y + 4 + w]);
+      line(ctx, s.m, 1.4, [r.tx + r.f * 4, y, kx, y - 2 + w]);
+      line(ctx, s.l, 1, [kx, y - 2 + w, kx + r.f * 2, y + 4 + w]);
+    }
+  },
+  'legs:legs': (ctx, s, r, _g, dead, big) => {
+    const p = r.p;
     for (const i of [0, 1]) {
-      const hx = x + (i ? 3 : -3);
+      const hx = r.tx + (i ? 3 : -3);
       const ph = p.stride + i * Math.PI;
       const moving = p.grounded ? 1 : 0;
-      const fx = hx + Math.sin(ph) * 4 * moving * f + (p.grounded ? 0 : (i ? 3 : -2));
-      const fy = p.grounded ? ground - Math.max(0, Math.cos(ph)) * 3 * moving : ground - 4 + i * 2;
-      const kx = (hx + fx) / 2 - f * (dead ? 0.5 : 2.5);
-      const ky = (y + 5 + fy) / 2;
-      line(ctx, INK, 4 * big, [hx, y + 4, kx, ky, fx, fy]);
-      line(ctx, s.m, 2.4 * big, [hx, y + 4, kx, ky]);
-      line(ctx, s.l, 1.6 * big, [kx, ky, fx, fy]);
-      line(ctx, s.l, 1.6, [fx, fy, fx + f * 3, fy]);
+      const fx = hx + Math.sin(ph) * 4.5 * moving * r.f + (p.grounded ? 0 : i ? 3 : -2);
+      const fy = p.grounded ? r.ground - Math.max(0, Math.cos(ph)) * 3 * moving : r.ground - 4 + i * 2;
+      const kx = (hx + fx) / 2 - r.f * (dead ? 0.5 : 3);
+      const ky = (r.hip + fy) / 2;
+      line(ctx, INK, 4.4 * big, [hx, r.hip - 1, kx, ky, fx, fy]);
+      line(ctx, s.m, 2.6 * big, [hx, r.hip - 1, kx, ky]);
+      line(ctx, s.l, 1.8 * big, [kx, ky, fx, fy]);
+      line(ctx, s.l, 1.6, [fx, fy, fx + r.f * 3, fy]);
     }
   },
-  'legs:head': (ctx, s, p, _g, dead, big) => {
-    const { x, y, facing: f } = p;
-    const sw = swing(p, 'special');
-    const lift = sw.phase === 'startup' ? -3 : sw.phase === 'active' ? 4 : 0;
-    for (const i of [-1, 1]) {
-      const w = Math.sin(p.frame / 16 + i) * 1.2;
-      const bx = x + i * 3;
-      const kx = bx + i * (5 + w) * big;
-      const ky = y - GLOB_R - (dead ? 2 : 8) * big + lift;
-      const tx = kx + i * 4 + f * (sw.phase === 'active' ? 5 : 0);
-      const ty = ky + (dead ? 8 : 6);
-      line(ctx, INK, 3.6, [bx, y - 6, kx, ky, tx, ty]);
-      line(ctx, s.m, 2, [bx, y - 6, kx, ky]);
-      line(ctx, s.l, 1.4, [kx, ky, tx, ty]);
-    }
-  },
-  'legs:arms': (ctx, s, p, _g, dead, big) => {
-    const { x, y, facing: f } = p;
-    const sw = swing(p, 'attack');
-    const reach = sw.phase === 'active' ? 19 : sw.phase === 'startup' ? 7 : 12;
-    const sx0 = x + f * 5;
-    const ex = x + f * reach * 0.55 * big;
-    const ey = sw.phase === 'active' ? y + 2 : y - 4 + (dead ? 5 : 0);
-    const tx = x + f * reach * big;
-    const ty = sw.phase === 'active' ? y + 3 : y + 5;
-    line(ctx, INK, 4.4, [sx0, y + 1, ex, ey, tx, ty]);
-    line(ctx, s.m, 2.6, [sx0, y + 1, ex, ey]);
-    line(ctx, s.l, 2, [ex, ey, tx, ty]);
-    line(ctx, s.l, 1.4, [tx, ty, tx + f * 3, ty - 2, tx, ty, tx + f * 3, ty + 2]);
-  },
-  'legs:back': (ctx, s, p, _g, dead, big) => {
-    const { x, y, facing: f } = p;
+  'legs:back': (ctx, s, r, _g, dead, big) => {
     for (let i = 0; i < 3; i++) {
-      const w = Math.sin(p.frame / 12 + i * 2) * 1.5;
-      const bx = x - f * 5;
-      const by = y - 4 + i * 3;
-      const kx = x - f * (11 + i * 2) * big;
-      const ky = y - (dead ? 2 : 9 - i * 4) + w;
-      const tx = x - f * (15 + i) * big;
-      const ty = y + (dead ? 8 : 2 + i * 3) + w;
-      line(ctx, INK, 3.2, [bx, by, kx, ky, tx, ty]);
-      line(ctx, s.m, 1.8, [bx, by, kx, ky]);
+      const w = Math.sin(r.t / 12 + i * 2) * 1.5;
+      const by = r.ty - 5 + i * 3;
+      const kx = r.tx - r.f * (11 + i * 2) * big;
+      const ky = r.ty - (dead ? 0 : 12 - i * 5) + w;
+      const tx = r.tx - r.f * (15 + i) * big;
+      const ty = r.ty + (dead ? 9 : 1 + i * 4) + w;
+      line(ctx, INK, 3.2, [r.tx - r.f * 4, by, kx, ky, tx, ty]);
+      line(ctx, s.m, 1.8, [r.tx - r.f * 4, by, kx, ky]);
       line(ctx, s.l, 1.2, [kx, ky, tx, ty]);
     }
   },
-  'maw:head': (ctx, s, p, gold, dead, big) => {
-    const { x, y, facing: f } = p;
-    const sw = swing(p, 'special');
-    const open = sw.phase === 'startup' ? 1 : sw.phase === 'active' ? 0.1 : 0.35 + Math.sin(p.frame / 20) * 0.12;
-    const reach = (9 + (sw.phase === 'active' ? 6 : 0)) * big;
-    const tip = x + f * (GLOB_R - 2 + reach);
-    const up = y - 2 - open * 7;
+  // ---- maw
+  'maw:skull': (ctx, s, r, gold, dead, big) => {
+    const gape = (2 + Math.abs(Math.sin(r.t / 16)) * (dead ? 0.5 : 3)) * big;
+    for (const i of [-1, 1]) {
+      poly(ctx, INK, [r.hx + i, r.hy - 1, r.hx + i * (5 + gape), r.hy - 9 * big, r.hx + i * (7 + gape), r.hy - 2, r.hx + i * 5, r.hy + 2]);
+      poly(ctx, fleshOf(s, gold, dead), [r.hx + i * 2, r.hy - 1, r.hx + i * (5 + gape), r.hy - 8 * big, r.hx + i * (6 + gape), r.hy - 2, r.hx + i * 5, r.hy + 1]);
+      for (let k = 0; k < 3; k++) {
+        const bx = r.hx + i * (2 + (k * (2 + gape)) / 2.2);
+        const by = r.hy - 2 - k * 2.2 * big;
+        poly(ctx, s.l, [bx, by - 1, bx, by + 1, bx - i * 2.5, by - 1]);
+      }
+    }
+    line(ctx, dead ? ROT.d : '#2a0d14', 2, [r.hx, r.hy - 1, r.hx, r.hy - 4]);
+  },
+  'maw:jaw': (ctx, s, r, gold, dead, big) => {
+    const sw = swing(r, 'special');
+    const f = r.f;
+    const open = sw.phase === 'startup' ? 1 : sw.phase === 'active' ? 0.1 : 0.35 + Math.sin(r.t / 20) * 0.12;
+    const reach = (8 + (sw.phase === 'active' ? 6 : 0)) * big;
+    const x = r.hx + f * 2;
+    const y = r.hy + 2;
+    const tip = x + f * reach;
+    const up = y - 1 - open * 6;
     const low = y + 2 + open * 5;
-    // Snout: upper and lower jaws around a dark throat.
-    poly(ctx, INK, [x - f * 1, y - 7, tip + f, up - 1, tip + f, low + 2, x - f * 1, y + 7]);
-    poly(ctx, gold ? s.d : dead ? ROT.m : '#7c2433', [x, y - 6, tip, up, tip - f * 3, up + 3, x + f * 2, y - 1]);
-    poly(ctx, gold ? s.d : dead ? ROT.m : '#4f1622', [x, y + 6, tip - f, low, tip - f * 4, low - 2, x + f * 2, y + 2]);
-    poly(ctx, dead ? ROT.d : gold ? INK : '#2a0d14', [x + f * 3, y - 1, tip - f * 3, up + 3, tip - f * 4, low - 2, x + f * 3, y + 2]);
-    for (let i = 0; i < 4; i++) {
-      const tx = x + f * (5 + i * (reach / 4));
-      const k = i / 4;
-      poly(ctx, s.l, [tx, up + 2 + (1 - k) * 2, tx + f * 2, up + 2 + (1 - k) * 2, tx + f, up + 5 + (1 - k) * 2]);
-      poly(ctx, s.l, [tx, low - 1 - (1 - k), tx + f * 2, low - 1 - (1 - k), tx + f, low - 4 - (1 - k)]);
+    poly(ctx, INK, [x - f, y - 5, tip + f, up - 1, tip + f, low + 2, x - f, y + 6]);
+    poly(ctx, fleshOf(s, gold, dead), [x, y - 4, tip, up, tip - f * 3, up + 3, x + f, y]);
+    poly(ctx, fleshOf(s, gold, dead, '#4f1622'), [x, y + 5, tip - f, low, tip - f * 4, low - 2, x + f, y + 2]);
+    poly(ctx, dead ? ROT.d : gold ? INK : '#2a0d14', [x + f * 2, y, tip - f * 3, up + 3, tip - f * 4, low - 2, x + f * 2, y + 2]);
+    for (let i = 0; i < 3; i++) {
+      const tx = x + f * (2 + i * (reach / 3.4));
+      poly(ctx, s.l, [tx, up + 2, tx + f * 2, up + 2, tx + f, up + 5]);
+      poly(ctx, s.l, [tx, low - 1, tx + f * 2, low - 1, tx + f, low - 4]);
     }
   },
-  'maw:arms': (ctx, s, p, gold, dead, big) => {
-    const { x, y, facing: f } = p;
-    const sw = swing(p, 'attack');
-    const reach = (sw.phase === 'active' ? 22 : sw.phase === 'startup' ? 7 : 11) * big;
+  'maw:arms': (ctx, s, r, gold, dead, big) => {
+    const sw = swing(r, 'attack');
+    const f = r.f;
+    const reach = (sw.phase === 'active' ? 22 : sw.phase === 'startup' ? 5 : 10) * big;
     for (const i of [-1, 1]) {
-      const w = Math.sin(p.frame / 10 + i) * (dead ? 0.3 : 1.5);
-      const hx = x + f * reach;
-      const hy = y + i * 4 + w + (dead ? 4 : 0);
-      line(ctx, INK, 4, [x + f * 5, y + i * 2, x + f * reach * 0.5, y + i * 6 + w, hx, hy]);
-      line(ctx, gold ? s.m : dead ? ROT.m : '#7c2433', 2.2, [x + f * 5, y + i * 2, x + f * reach * 0.5, y + i * 6 + w, hx, hy]);
+      const w = Math.sin(r.t / 10 + i) * (dead ? 0.3 : 1.5);
+      const hx = r.sx + f * reach;
+      const hy = r.sy + 4 + i * 3 + w + (dead ? 5 : 0);
+      const mid = [r.sx + f * reach * 0.5, r.sy + 8 + i * 2 + w];
+      line(ctx, INK, 4.2, [r.sx, r.sy, mid[0]!, mid[1]!, hx, hy]);
+      line(ctx, fleshOf(s, gold, dead), 2.4, [r.sx, r.sy, mid[0]!, mid[1]!, hx, hy]);
       const gape = sw.phase === 'active' ? 0.5 : 2.5;
       poly(ctx, INK, [hx - f, hy - gape - 2, hx + f * 6, hy - gape, hx + f * 6, hy + gape, hx - f, hy + gape + 2]);
       line(ctx, s.l, 1.3, [hx, hy - gape - 0.5, hx + f * 5, hy - gape]);
       line(ctx, s.l, 1.3, [hx, hy + gape + 0.5, hx + f * 5, hy + gape]);
     }
   },
-  'maw:legs': (ctx, s, p, gold, dead, big) => {
-    const { x, y } = p;
-    const gape = 1 + Math.abs(Math.sin(p.frame / 9)) * (dead ? 0.5 : 2);
-    poly(ctx, INK, [x - 8, y + 4, x + 8, y + 4, x + 6, y + 10 + gape, x - 6, y + 10 + gape]);
-    poly(ctx, gold ? s.d : dead ? ROT.m : '#4f1622', [x - 7, y + 4, x + 7, y + 4, x + 5, y + 8, x - 5, y + 8]);
+  'maw:torso': (ctx, s, r, gold, dead, big) => {
+    const gape = (1.5 + Math.abs(Math.sin(r.t / 13)) * (dead ? 0.4 : 2.5)) * big;
+    const x = r.tx + r.f * 2;
+    poly(ctx, INK, [x, r.ty - 7, x + gape + 2, r.ty, x, r.ty + 7, x - gape - 2, r.ty]);
+    poly(ctx, dead ? ROT.d : gold ? s.d : '#2a0d14', [x, r.ty - 6, x + gape, r.ty, x, r.ty + 6, x - gape, r.ty]);
+    for (let i = -2; i <= 2; i++) {
+      const y = r.ty + i * 2.4;
+      const w = (gape + 1.5) * (1 - Math.abs(i) / 3.2);
+      poly(ctx, s.l, [x - w, y - 1, x - w, y + 1, x - w + 2.4, y]);
+      poly(ctx, s.l, [x + w, y - 1, x + w, y + 1, x + w - 2.4, y]);
+    }
+  },
+  'maw:legs': (ctx, s, r, gold, dead, big) => {
+    const gape = 1 + Math.abs(Math.sin(r.t / 9)) * (dead ? 0.5 : 2);
+    const y = r.ground - 6;
+    poly(ctx, INK, [r.tx - 9, y - 1, r.tx + 9, y - 1, r.tx + 7, r.ground + gape * 0.3, r.tx - 7, r.ground + gape * 0.3]);
+    poly(ctx, fleshOf(s, gold, dead, '#4f1622'), [r.tx - 8, y, r.tx + 8, y, r.tx + 6, y + 3, r.tx - 6, y + 3]);
     for (let i = -3; i <= 3; i++) {
       const h = (i % 2 === 0 ? 5 : 3) * big;
-      poly(ctx, s.l, [x + i * 2 - 1, y + 7, x + i * 2 + 1, y + 7, x + i * 2, y + 7 + h]);
+      poly(ctx, s.l, [r.tx + i * 2.2 - 1, y + 2, r.tx + i * 2.2 + 1, y + 2, r.tx + i * 2.2, y + 2 + h]);
     }
   },
-  'maw:back': (ctx, s, p, gold, dead, big) => {
-    const { x, y, facing: f } = p;
-    const gape = 2 + Math.abs(Math.sin(p.frame / 13)) * (dead ? 0.5 : 3);
-    const bx = x - f * 4;
-    poly(ctx, INK, [bx, y - 8, bx - f * (5 + gape), y - 5, bx - f * (5 + gape), y + 5, bx, y + 8]);
-    poly(ctx, gold ? s.d : dead ? ROT.m : '#4f1622', [bx, y - 6, bx - f * 4, y - 4, bx - f * 4, y + 4, bx, y + 6]);
+  'maw:back': (ctx, s, r, gold, dead, big) => {
+    const f = r.f;
+    const gape = 2 + Math.abs(Math.sin(r.t / 13)) * (dead ? 0.5 : 3);
+    const bx = r.tx - f * 3;
+    poly(ctx, INK, [bx, r.ty - 8, bx - f * (5 + gape), r.ty - 5, bx - f * (5 + gape), r.ty + 5, bx, r.ty + 8]);
+    poly(ctx, fleshOf(s, gold, dead, '#4f1622'), [bx, r.ty - 6, bx - f * 4, r.ty - 4, bx - f * 4, r.ty + 4, bx, r.ty + 6]);
     for (let i = -2; i <= 2; i++) {
       const len = (i % 2 === 0 ? 6 : 4) * big;
-      poly(ctx, s.l, [bx - f * 3, y + i * 2.6 - 1, bx - f * 3, y + i * 2.6 + 1, bx - f * (3 + len), y + i * 2.6]);
+      poly(ctx, s.l, [bx - f * 3, r.ty + i * 2.6 - 1, bx - f * 3, r.ty + i * 2.6 + 1, bx - f * (3 + len), r.ty + i * 2.6]);
     }
   },
-  'eyes:head': (ctx, s, p, gold, dead, big) => {
-    const { x, y, facing: f } = p;
-    const blink = !dead && p.frame % 170 < 6;
-    line(ctx, INK, 3.5, [x + f * 2, y - 6, x + f * 3, y - 11 * big]);
-    line(ctx, gold ? s.m : '#7c2433', 2, [x + f * 2, y - 6, x + f * 3, y - 11 * big]);
+  // ---- eyes
+  'eyes:skull': (ctx, s, r, gold, dead, big) => {
+    const f = r.f;
+    const blink = !dead && r.t % 170 < 6;
+    line(ctx, INK, 3.2, [r.hx - f, r.hy - 3, r.hx - f * 3, r.hy - 10 * big]);
+    line(ctx, fleshOf(s, gold, dead), 1.8, [r.hx - f, r.hy - 3, r.hx - f * 3, r.hy - 10 * big]);
+    eyeball(ctx, s, r.hx - f * 3, r.hy - 11 * big, 2.4, f, 0, dead, gold);
     if (blink) {
-      line(ctx, INK, 1.5, [x + f * 0, y - 12 * big, x + f * 7, y - 12 * big]);
+      line(ctx, INK, 1.5, [r.hx - 1, r.hy - 1, r.hx + f * 5, r.hy - 1]);
     } else {
-      eyeball(ctx, s, x + f * 3, y - 12 * big, 4 * big, f, 0.1, dead, gold);
-      eyeball(ctx, s, x - f * 4, y - 8, 2.4, f, -0.2, dead, gold);
-      eyeball(ctx, s, x + f * 7, y - 5, 1.8, f, 0.3, dead, gold);
+      eyeball(ctx, s, r.hx + f * 2, r.hy - 1, 3.6 * big, f, 0.1, dead, gold);
+      eyeball(ctx, s, r.hx - f * 3, r.hy + 1, 1.8, f, -0.2, dead, gold);
+      eyeball(ctx, s, r.hx + f * 1, r.hy - 6, 1.6, f, 0.3, dead, gold);
     }
   },
-  'eyes:arms': (ctx, s, p, gold, dead, big) => {
-    const { x, y, facing: f } = p;
-    const sw = swing(p, 'attack');
-    const w = Math.sin(p.frame / 14) * (dead ? 0.3 : 1.5);
-    const reach = (sw.phase === 'startup' ? 8 : sw.phase === 'active' ? 16 : 13) * big;
-    const ex = x + f * reach;
-    const ey = y - 6 + w + (dead ? 8 : 0);
-    line(ctx, INK, 4, [x + f * 5, y + 1, x + f * reach * 0.6, y + 3, ex, ey]);
-    line(ctx, gold ? s.m : dead ? ROT.m : '#a84050', 2, [x + f * 5, y + 1, x + f * reach * 0.6, y + 3, ex, ey]);
-    eyeball(ctx, s, ex + f, ey, (sw.phase === 'active' ? 5 : 4) * big, f, 0, dead, gold);
+  'eyes:jaw': (ctx, s, r, gold, dead, big) => {
+    const sw = swing(r, 'special');
+    const f = r.f;
+    const x = r.hx + f * 5;
+    const y = r.hy + 2;
+    const rad = (sw.phase === 'startup' ? 3 + sw.k * 2 : sw.phase === 'active' ? 5 : 3.6) * big;
+    poly(ctx, INK, [r.hx, y - 5, x + f * 2, y - rad - 2, x + f * 2, y + rad + 2, r.hx, y + 5]);
+    poly(ctx, fleshOf(s, gold, dead), [r.hx + f, y - 4, x, y - rad - 1, x, y + rad + 1, r.hx + f, y + 4]);
+    eyeball(ctx, s, x, y, rad, f, 0, dead, gold);
+    if (sw.phase === 'active' && !gold) {
+      ctx.fillStyle = 'rgba(160,106,216,0.55)';
+      ctx.fillRect(Math.min(x, x + f * 46), y - 2, 46, 4);
+      ctx.fillStyle = '#f0ead2';
+      ctx.fillRect(Math.min(x, x + f * 46), y, 46, 1);
+    }
   },
-  'eyes:legs': (ctx, s, p, gold, dead, big) => {
-    const { x, y } = p;
+  'eyes:arms': (ctx, s, r, gold, dead, big) => {
+    const sw = swing(r, 'attack');
+    const f = r.f;
+    for (const i of [0, 1]) {
+      const w = Math.sin(r.t / 14 + i * 2) * (dead ? 0.3 : 1.8);
+      const reach = (sw.phase === 'startup' ? 6 : sw.phase === 'active' ? 15 : 11) * big - i * 3;
+      const ex = r.sx + f * reach;
+      const ey = r.sy - 3 + i * 7 + w + (dead ? 7 : 0);
+      line(ctx, INK, 3.8, [r.sx, r.sy, r.sx + f * reach * 0.5, r.sy + 6 + i * 2, ex, ey]);
+      line(ctx, fleshOf(s, gold, dead, '#a84050'), 2, [r.sx, r.sy, r.sx + f * reach * 0.5, r.sy + 6 + i * 2, ex, ey]);
+      eyeball(ctx, s, ex + f, ey, (i ? 2.6 : sw.phase === 'active' ? 4.4 : 3.6) * big, f, 0, dead, gold);
+    }
+  },
+  'eyes:torso': (ctx, s, r, gold, dead, big) => {
+    const spots: [number, number, number][] = [[2, -4, 2.2], [-2, -1, 1.6], [3, 1, 1.8], [-1, 4, 2], [4, 5, 1.3], [-4, -5, 1.2]];
+    spots.forEach(([dx, dy, rad], i) => {
+      if (!dead && (r.t + i * 37) % 190 < 5) return;
+      eyeball(ctx, s, r.tx + r.f * dx, r.ty + dy, rad * big, r.f, Math.sin(r.t / 30 + i) * 0.4, dead, gold);
+    });
+  },
+  'eyes:legs': (ctx, s, r, gold, dead, big) => {
     for (const i of [-1, 0, 1]) {
-      const r = (i === 0 ? 3.2 : 2.4) * big;
-      line(ctx, INK, 3, [x + i * 4, y + 5, x + i * 5, y + 9]);
-      eyeball(ctx, s, x + i * 5, y + 9 + (i === 0 ? 1 : 0), r, i * 0.4, 0.9, dead, gold);
+      const rad = (i === 0 ? 3.2 : 2.4) * big;
+      line(ctx, INK, 3, [r.tx + i * 4, r.ground - 6, r.tx + i * 6, r.ground - 3]);
+      eyeball(ctx, s, r.tx + i * 6, r.ground - 3 + (i === 0 ? 1 : 0), rad, i * 0.4, 0.9, dead, gold);
     }
   },
-  'eyes:back': (ctx, s, p, gold, dead, big) => {
-    const { x, y, facing: f } = p;
-    const r = 5 * big;
-    disc(ctx, INK, x - f * 8, y - 2, r + 2);
-    disc(ctx, gold ? s.d : dead ? ROT.m : '#7c2433', x - f * 7, y - 2, r + 1);
-    eyeball(ctx, s, x - f * 9, y - 2, r, -f, Math.sin(p.frame / 25) * 0.5, dead, gold);
+  'eyes:back': (ctx, s, r, gold, dead, big) => {
+    const rad = 5 * big;
+    disc(ctx, INK, r.tx - r.f * 7, r.ty - 2, rad + 2);
+    disc(ctx, fleshOf(s, gold, dead), r.tx - r.f * 6, r.ty - 2, rad + 1);
+    eyeball(ctx, s, r.tx - r.f * 8, r.ty - 2, rad, -r.f, Math.sin(r.t / 25) * 0.5, dead, gold);
   },
-  'carapace:head': (ctx, s, p, _g, _dead, big) => {
-    const { x, y, facing: f } = p;
-    const r = GLOB_R + 2;
+  // ---- carapace
+  'carapace:skull': (ctx, s, r, _g, _dead, big) => {
+    const f = r.f;
+    const rr = 7;
     ctx.fillStyle = INK;
     ctx.beginPath();
-    ctx.ellipse(x, y - 1, r + 1, r + 1, 0, Math.PI, 0);
+    ctx.ellipse(r.hx, r.hy, rr + 1, rr + 1, 0, Math.PI, 0);
     ctx.fill();
     ctx.fillStyle = s.m;
     ctx.beginPath();
-    ctx.ellipse(x, y - 1, r, r, 0, Math.PI, 0);
+    ctx.ellipse(r.hx, r.hy, rr, rr, 0, Math.PI, 0);
     ctx.fill();
     ctx.fillStyle = s.d;
     ctx.beginPath();
-    ctx.ellipse(x - f * 2, y - 1, r - 2, r - 3, 0, Math.PI, 0);
+    ctx.ellipse(r.hx - f * 2, r.hy, rr - 2, rr - 3, 0, Math.PI, 0);
     ctx.fill();
-    line(ctx, s.l, 1, [x - r + 1, y - 2, x + r - 1, y - 2]);
-    line(ctx, s.l, 1, [x + f * 3, y - r, x + f * 6, y - 3]);
-    // Crest.
+    line(ctx, s.l, 1, [r.hx - rr + 1, r.hy - 1, r.hx + rr - 1, r.hy - 1]);
     for (let i = -1; i <= 1; i++) {
       const h = (i === 0 ? 7 : 4) * big;
-      poly(ctx, INK, [x + i * 4 - 3, y - r + 2, x + i * 4 + 3, y - r + 2, x + i * 4 - f, y - r - h - 1]);
-      poly(ctx, s.l, [x + i * 4 - 2, y - r + 2, x + i * 4 + 2, y - r + 2, x + i * 4 - f, y - r - h]);
+      poly(ctx, INK, [r.hx + i * 3 - 3, r.hy - rr + 2, r.hx + i * 3 + 3, r.hy - rr + 2, r.hx + i * 3 - f, r.hy - rr - h - 1]);
+      poly(ctx, s.l, [r.hx + i * 3 - 2, r.hy - rr + 2, r.hx + i * 3 + 2, r.hy - rr + 2, r.hx + i * 3 - f, r.hy - rr - h]);
     }
-    poly(ctx, INK, [x + f * 4, y - 1, x + f * (r + 1), y - 1, x + f * (r - 1), y + 3]);
+    poly(ctx, INK, [r.hx + f * 3, r.hy, r.hx + f * (rr + 1), r.hy, r.hx + f * (rr - 1), r.hy + 3]);
   },
-  'carapace:arms': (ctx, s, p, _g, _dead, big) => {
-    const { x, y, facing: f } = p;
-    const sw = swing(p, 'attack');
-    let mx = x + f * 12;
-    let my = y + 2;
+  'carapace:jaw': (ctx, s, r, _g, _dead, big) => {
+    const sw = swing(r, 'special');
+    const f = r.f;
+    const thrust = sw.phase === 'active' ? 7 : sw.phase === 'startup' ? -2 : 0;
+    const x = r.hx + f * (2 + thrust);
+    const y = r.hy + 2;
+    const len = 10 * big;
+    poly(ctx, INK, [x - f, y - 5, x + f * (len + 1), y + 1, x - f, y + 5]);
+    poly(ctx, s.m, [x, y - 4, x + f * len, y + 1, x, y + 1]);
+    poly(ctx, s.d, [x, y + 1, x + f * (len - 2), y + 2, x, y + 4]);
+    line(ctx, s.l, 1, [x, y - 3, x + f * (len - 2), y]);
+  },
+  'carapace:arms': (ctx, s, r, _g, _dead, big) => {
+    const sw = swing(r, 'attack');
+    const f = r.f;
+    let mx = r.sx + f * 9;
+    let my = r.sy + 10;
     if (sw.phase === 'startup') {
-      mx = x - f * 2 + f * sw.k * 2;
-      my = y - 15;
+      mx = r.sx - f * 4 + f * sw.k * 2;
+      my = r.sy - 14;
     } else if (sw.phase === 'active') {
-      mx = x + f * 15;
-      my = y + 2;
+      mx = r.sx + f * 16;
+      my = r.sy + 6;
     } else if (sw.phase === 'recovery') {
-      mx = x + f * 14;
-      my = y + 5;
+      mx = r.sx + f * 14;
+      my = r.sy + 11;
     }
-    line(ctx, INK, 5, [x + f * 4, y + 1, mx, my]);
-    line(ctx, s.d, 3, [x + f * 4, y + 1, mx, my]);
-    const r = 6 * big;
-    poly(ctx, INK, [mx - r - 1, my - r, mx + r + 1, my - r - 1, mx + r + 2, my + r, mx - r, my + r + 1]);
-    poly(ctx, s.m, [mx - r, my - r + 1, mx + r, my - r, mx + r + 1, my + r - 1, mx - r + 1, my + r]);
-    poly(ctx, s.d, [mx - r + 2, my, mx + r, my - 1, mx + r + 1, my + r - 1, mx - r + 1, my + r]);
-    line(ctx, s.l, 1, [mx - r + 1, my - r + 2, mx + r - 1, my - r + 1]);
-    for (const i of [-1, 1]) poly(ctx, s.l, [mx + f * r, my + i * 3 - 1, mx + f * r, my + i * 3 + 2, mx + f * (r + 4), my + i * 3]);
+    line(ctx, INK, 5, [r.sx, r.sy, mx, my]);
+    line(ctx, s.d, 3, [r.sx, r.sy, mx, my]);
+    const rr = 6 * big;
+    poly(ctx, INK, [mx - rr - 1, my - rr, mx + rr + 1, my - rr - 1, mx + rr + 2, my + rr, mx - rr, my + rr + 1]);
+    poly(ctx, s.m, [mx - rr, my - rr + 1, mx + rr, my - rr, mx + rr + 1, my + rr - 1, mx - rr + 1, my + rr]);
+    poly(ctx, s.d, [mx - rr + 2, my, mx + rr, my - 1, mx + rr + 1, my + rr - 1, mx - rr + 1, my + rr]);
+    line(ctx, s.l, 1, [mx - rr + 1, my - rr + 2, mx + rr - 1, my - rr + 1]);
+    for (const i of [-1, 1]) poly(ctx, s.l, [mx + f * rr, my + i * 3 - 1, mx + f * rr, my + i * 3 + 2, mx + f * (rr + 4), my + i * 3]);
   },
-  'carapace:legs': (ctx, s, p, _g, _dead, big) => {
-    const { x, y } = p;
-    for (const i of [-1, 1]) {
-      const hx = x + i * 5;
-      poly(ctx, INK, [hx - 5, y + 2, hx + 5, y + 2, hx + 5 * big, y + 10, hx - 5 * big, y + 10]);
-      poly(ctx, s.m, [hx - 4, y + 3, hx + 4, y + 3, hx + 4 * big, y + 9, hx - 4 * big, y + 9]);
-      poly(ctx, s.d, [hx - 4 * big, y + 7, hx + 4 * big, y + 7, hx + 4 * big, y + 9, hx - 4 * big, y + 9]);
-      line(ctx, s.l, 1, [hx - 3, y + 4, hx + 3, y + 4]);
-    }
-  },
-  'carapace:back': (ctx, s, p, _g, _dead, big) => {
-    const { x, y, facing: f } = p;
+  'carapace:torso': (ctx, s, r, _g, _dead, big) => {
+    const f = r.f;
     for (let i = 0; i < 3; i++) {
-      const cx = x - f * (3 + i);
-      const cy = y - 5 + i * 5;
+      const y = r.ty - 6 + i * 4.5;
+      const w = (7 - i) * big;
+      poly(ctx, INK, [r.tx - w - 1, y - 1, r.tx + w + 1 + f, y - 1, r.tx + w + f, y + 5, r.tx - w, y + 5]);
+      poly(ctx, i % 2 ? s.d : s.m, [r.tx - w, y, r.tx + w + f, y, r.tx + w - 1 + f, y + 4, r.tx - w + 1, y + 4]);
+      line(ctx, s.l, 1, [r.tx - w + 1, y + 0.5, r.tx + w - 1, y + 0.5]);
+    }
+    poly(ctx, s.l, [r.tx + f * 5, r.ty - 6, r.tx + f * 5, r.ty - 3, r.tx + f * 10 * big, r.ty - 6]);
+  },
+  'carapace:legs': (ctx, s, r, _g, _dead, big) => {
+    for (const i of [-1, 1]) {
+      const hx = r.tx + i * 5;
+      const y = r.ground - 8;
+      poly(ctx, INK, [hx - 5, y, hx + 5, y, hx + 5 * big, r.ground, hx - 5 * big, r.ground]);
+      poly(ctx, s.m, [hx - 4, y + 1, hx + 4, y + 1, hx + 4 * big, r.ground - 1, hx - 4 * big, r.ground - 1]);
+      poly(ctx, s.d, [hx - 4 * big, r.ground - 3, hx + 4 * big, r.ground - 3, hx + 4 * big, r.ground - 1, hx - 4 * big, r.ground - 1]);
+      line(ctx, s.l, 1, [hx - 3, y + 2, hx + 3, y + 2]);
+    }
+  },
+  'carapace:back': (ctx, s, r, _g, _dead, big) => {
+    const f = r.f;
+    for (let i = 0; i < 3; i++) {
+      const cx = r.tx - f * (3 + i * 0.5);
+      const cy = r.ty - 6 + i * 5;
       ctx.fillStyle = INK;
       ctx.beginPath();
-      ctx.ellipse(cx, cy, 8, 5, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx, cy, 7, 5, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = i % 2 ? s.d : s.m;
       ctx.beginPath();
-      ctx.ellipse(cx, cy, 7, 4, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx, cy, 6, 4, 0, 0, Math.PI * 2);
       ctx.fill();
-      line(ctx, s.l, 1, [cx - 4, cy - 3, cx + 3, cy - 3]);
+      line(ctx, s.l, 1, [cx - 3, cy - 3, cx + 3, cy - 3]);
       const len = 6 * big;
-      poly(ctx, INK, [cx - f * 5, cy - 3, cx - f * 5, cy + 3, cx - f * (7 + len), cy - 1]);
-      poly(ctx, s.l, [cx - f * 6, cy - 1.5, cx - f * 6, cy + 1.5, cx - f * (6 + len), cy - 1]);
+      poly(ctx, INK, [cx - f * 4, cy - 3, cx - f * 4, cy + 3, cx - f * (6 + len), cy - 1]);
+      poly(ctx, s.l, [cx - f * 5, cy - 1.5, cx - f * 5, cy + 1.5, cx - f * (5 + len), cy - 1]);
     }
   },
 };
 
 const BASE_SHADES: Record<string, Shades> = { legs: BONE, maw: GUM, eyes: BONE, carapace: CHITIN };
-const BEHIND: Slot[] = ['back', 'legs'];
-const FRONT: Slot[] = ['head', 'arms'];
 
-function drawGraft(ctx: Ctx, g: Graft, slot: Slot, p: GlobPose, pass: Pass): void {
+function drawGraft(ctx: Ctx, g: Graft, slot: Slot, r: Rig, pass: Pass): void {
   const painter = PAINTERS[`${g.element}:${slot}`];
   if (!painter) return;
   if (pass === 'gold' && !g.golden) return;
@@ -329,10 +462,51 @@ function drawGraft(ctx: Ctx, g: Graft, slot: Slot, p: GlobPose, pass: Pass): voi
   const big = g.outcome === 'thriving' ? 1.3 : dead ? 0.85 : 1;
   const base = BASE_SHADES[g.element] ?? BONE;
   const shades = pass === 'gold' ? GOLDS : dead ? ROT : base;
-  painter(ctx, shades, p, pass === 'gold', dead && pass !== 'gold', big);
+  painter(ctx, shades, r, pass === 'gold', dead && pass !== 'gold', big);
 }
 
-const LUMP_AT: Record<Slot, [number, number]> = { head: [0, -7], arms: [6, 3], legs: [-2, 7], back: [-7, -3] };
+function fleshBlob(ctx: Ctx, x: number, y: number, rx: number, ry: number, f: number, hurt: boolean): void {
+  ctx.fillStyle = INK;
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx + 1.2, ry + 1.2, 0, 0, Math.PI * 2);
+  ctx.fill();
+  if (hurt) {
+    ctx.fillStyle = '#f0ead2';
+  } else {
+    const g = ctx.createRadialGradient(x - f * rx * 0.3, y - ry * 0.4, 1, x, y, Math.max(rx, ry) + 2);
+    g.addColorStop(0, '#cf6f72');
+    g.addColorStop(0.45, '#a84050');
+    g.addColorStop(0.8, '#7c2433');
+    g.addColorStop(1, '#4f1622');
+    ctx.fillStyle = g;
+  }
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawBall(ctx: Ctx, p: GlobPose): void {
+  const x = p.x;
+  const y = p.ground - GLOB_R;
+  fleshBlob(ctx, x, y, GLOB_R * p.sx, GLOB_R * p.sy, p.facing, p.hurt);
+  if (p.hurt) return;
+  // Scars turn with the ball so that rolling reads.
+  for (let i = 0; i < 3; i++) {
+    const a = p.roll + i * 2.3;
+    const d = 3 + i * 1.2;
+    disc(ctx, i === 0 ? '#2a0d14' : '#4f1622', x + Math.cos(a) * d * p.sx, y + Math.sin(a) * d * p.sy, i === 0 ? 1.6 : 1);
+  }
+  disc(ctx, '#f0ead2', x - p.facing * 3, y - 4, 1);
+}
+
+const LUMP_AT: Record<Slot, (r: Rig) => [number, number]> = {
+  skull: (r) => [r.hx - r.f * 3, r.hy - 3],
+  jaw: (r) => [r.hx + r.f * 2, r.hy + 5],
+  arms: (r) => [r.sx + r.f * 3, r.sy + 1],
+  torso: (r) => [r.tx + r.f * 3, r.ty + 2],
+  legs: (r) => [r.tx - r.f * 2, r.hip],
+  back: (r) => [r.tx - r.f * 6, r.ty - 5],
+};
 
 export interface GlobOptions {
   pass: Pass;
@@ -340,69 +514,75 @@ export interface GlobOptions {
   only?: Slot;
 }
 
-/** The protagonist: a ball of flesh and whatever it has grafted onto itself. */
+/** The protagonist: a ball of flesh that grafts itself into something almost human. */
 export function drawGlob(ctx: Ctx, p: GlobPose, opt: GlobOptions): void {
-  const { x, y, facing: f } = p;
+  const r = rigOf(p);
+  const b = p.body;
   if (opt.only) {
-    const g = p.body[opt.only];
-    if (g) drawGraft(ctx, g, opt.only, p, opt.pass);
+    const g = b[opt.only];
+    if (g) drawGraft(ctx, g, opt.only, r, opt.pass);
     return;
   }
-  for (const slot of BEHIND) {
-    const g = p.body[slot];
-    if (g) drawGraft(ctx, g, slot, p, opt.pass);
+  if (p.ball) {
+    if (opt.pass === 'flesh') drawBall(ctx, p);
+    return;
   }
+  const flesh = opt.pass === 'flesh';
+  const f = r.f;
+  const graft = (slot: Slot): void => {
+    const g = b[slot];
+    if (g) drawGraft(ctx, g, slot, r, opt.pass);
+  };
 
-  if (opt.pass === 'flesh') {
-    const rx = GLOB_R * p.sx;
-    const ry = GLOB_R * p.sy;
-    ctx.fillStyle = INK;
-    ctx.beginPath();
-    ctx.ellipse(x, y, rx + 1.2, ry + 1.2, 0, 0, Math.PI * 2);
-    ctx.fill();
-    if (p.hurt) {
-      ctx.fillStyle = '#f0ead2';
-    } else {
-      const g = ctx.createRadialGradient(x - f * 2, y - 3, 1, x, y, GLOB_R + 2);
-      g.addColorStop(0, '#cf6f72');
-      g.addColorStop(0.45, '#a84050');
-      g.addColorStop(0.8, '#7c2433');
-      g.addColorStop(1, '#4f1622');
-      ctx.fillStyle = g;
-    }
-    ctx.beginPath();
-    ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
-    ctx.fill();
+  graft('back');
+  // Far arm: a boneless tendril unless something better was grafted.
+  if (flesh && !b.arms) {
+    const sw = Math.sin(p.stride + Math.PI) * 2;
+    line(ctx, INK, 3.4, [r.sx - f * 3, r.sy + 1, r.sx - f * 4 - sw, r.sy + 8, r.sx - f * 3 - sw, r.sy + 13]);
+    line(ctx, p.hurt ? '#f0ead2' : '#7c2433', 1.8, [r.sx - f * 3, r.sy + 1, r.sx - f * 4 - sw, r.sy + 8, r.sx - f * 3 - sw, r.sy + 13]);
+  }
+  graft('legs');
+  if (flesh) {
+    // Torso, neck and head: the old ball, stretched upright.
+    fleshBlob(ctx, r.tx, r.ty, 6.5, r.try, f, p.hurt);
+    line(ctx, INK, 6, [r.tx + f, r.ty - r.try + 2, r.hx, r.hy + 2]);
+    line(ctx, p.hurt ? '#f0ead2' : '#7c2433', 4, [r.tx + f, r.ty - r.try + 2, r.hx, r.hy + 2]);
     if (!p.hurt) {
-      // Scars turn with the ball so that rolling reads.
-      for (let i = 0; i < 3; i++) {
-        const a = p.roll + i * 2.3;
-        const d = 3 + i * 1.2;
-        disc(ctx, i === 0 ? '#2a0d14' : '#4f1622', x + Math.cos(a) * d * p.sx, y + Math.sin(a) * d * p.sy, i === 0 ? 1.6 : 1);
-      }
-      line(ctx, '#4f1622', 0.8, [x - 5, y + 3, x - 1, y + 5, x + 4, y + 4]);
-      disc(ctx, '#f0ead2', x - f * 3, y - 4, 1);
+      line(ctx, '#4f1622', 0.8, [r.tx - 4, r.ty + 3, r.tx, r.ty + 5, r.tx + 4, r.ty + 3]);
+      line(ctx, '#4f1622', 0.8, [r.tx - 3, r.ty - 1, r.tx + 3, r.ty]);
+    }
+  }
+  graft('torso');
+  if (flesh) {
+    fleshBlob(ctx, r.hx, r.hy, 5, 5, f, p.hurt);
+    if (!p.hurt) {
+      disc(ctx, '#f0ead2', r.hx - f * 2, r.hy - 2, 0.8);
+      // Without a face, only a blind crease where one should be.
+      if (!b.jaw) line(ctx, '#4f1622', 1, [r.hx + f * 1, r.hy + 2, r.hx + f * 4, r.hy + 2.5]);
+      if (!b.skull) disc(ctx, '#2a0d14', r.hx + f * 2.5, r.hy - 1, 0.9);
     }
     // Unwanted tissue grown by degenerate grafts.
-    for (const slot of [...BEHIND, ...FRONT]) {
-      const g = p.body[slot];
-      if (!g?.mutation) continue;
-      const [ox, oy] = LUMP_AT[slot];
+    for (const slot of Object.keys(LUMP_AT) as Slot[]) {
+      if (!b[slot]?.mutation) continue;
+      const [ax, ay] = LUMP_AT[slot](r);
       for (let i = 0; i < 3; i++) {
-        const lx = x + f * ox + (hash(i * 7 + ox) - 0.5) * 8;
-        const ly = y + oy + (hash(i * 3 + oy) - 0.5) * 7;
-        const r = 2 + hash(i + ox * oy) * 1.8 + Math.sin(p.frame / 18 + i) * 0.4;
-        disc(ctx, INK, lx, ly, r + 1);
-        disc(ctx, i % 2 ? '#cf6f72' : '#a84050', lx, ly, r);
+        const lx = ax + (hash(i * 7 + ax) - 0.5) * 7;
+        const ly = ay + (hash(i * 3 + ay) - 0.5) * 7;
+        const rad = 2 + hash(i + 3.3) * 1.8 + Math.sin(p.frame / 18 + i) * 0.4;
+        disc(ctx, INK, lx, ly, rad + 1);
+        disc(ctx, i % 2 ? '#cf6f72' : '#a84050', lx, ly, rad);
         disc(ctx, '#f0ead2', lx - 0.7, ly - 0.7, 0.6);
       }
     }
   }
-
-  for (const slot of FRONT) {
-    const g = p.body[slot];
-    if (g) drawGraft(ctx, g, slot, p, opt.pass);
+  graft('skull');
+  graft('jaw');
+  if (flesh && !b.arms) {
+    const sw = Math.sin(p.stride) * 2;
+    line(ctx, INK, 3.6, [r.sx, r.sy, r.sx + f * 2 + sw, r.sy + 7, r.sx + f * 1 + sw, r.sy + 13]);
+    line(ctx, p.hurt ? '#f0ead2' : '#a84050', 2, [r.sx, r.sy, r.sx + f * 2 + sw, r.sy + 7, r.sx + f * 1 + sw, r.sy + 13]);
   }
+  graft('arms');
 }
 
 /** A stand-alone organ, for menus and loot. */

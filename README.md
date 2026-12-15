@@ -29,7 +29,7 @@ Puis ouvrir http://localhost:5173.
 | Bouger | ← → (ou A/D, soit Q/D en AZERTY) | stick gauche / croix |
 | Sauter (avec des jambes) | Espace | A |
 | Attaque (bras ; sans greffe : se jeter) | J | X |
-| Spécial (tête) | K | Y |
+| Spécial (mâchoire) | K | Y |
 | Esquive | L ou Maj | B ou RB |
 | Cuve | E ou ↑ | ↑ |
 | Recommencer la salle | R | — |

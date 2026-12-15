@@ -83,7 +83,7 @@ function updateEating(world: World): void {
   if (corpse.progress < 1) return;
   world.corpses = world.corpses.filter((c) => c !== corpse);
   p.inventory.push(...corpse.loot);
-  p.hp = Math.min(p.maxHp, p.hp + t.heal);
+  p.hp = Math.min(p.maxHp, p.hp + t.heal + p.profile.stats.eatHeal);
   const c = centerOf(corpse);
   emit(world, { type: 'eat', x: c.x, y: c.y, loot: corpse.loot });
 }

@@ -61,7 +61,7 @@ describe('body profile', () => {
   });
 
   it('legs on legs: walk and jump; maw on head: bite and devour', () => {
-    const p = resolveProfile(cfg, body({ legs: 'legs', head: 'maw' }));
+    const p = resolveProfile(cfg, body({ legs: 'legs', jaw: 'maw' }));
     expect(p.flags.walk).toBe(true);
     expect(p.stats.jumpPower).toBe(1);
     expect(p.attacks.special?.id).toBe('bite');
@@ -77,13 +77,13 @@ describe('body profile', () => {
 
   it('carapace: melee on arms, physical and psychic protection on head', () => {
     expect(resolveProfile(cfg, body({ arms: 'carapace' })).attacks.attack?.id).toBe('mace');
-    const head = resolveProfile(cfg, body({ head: 'carapace' }));
+    const head = resolveProfile(cfg, body({ skull: 'carapace' }));
     expect(head.stats.armor).toBeGreaterThan(0);
     expect(head.stats.psychicResist).toBeGreaterThan(0);
   });
 
   it('eyes: full vision on head, ranged attack and partial vision on arms', () => {
-    expect(resolveProfile(cfg, body({ head: 'eyes' })).fullVision).toBe(true);
+    expect(resolveProfile(cfg, body({ skull: 'eyes' })).fullVision).toBe(true);
     const arms = resolveProfile(cfg, body({ arms: 'eyes' }));
     expect(arms.fullVision).toBe(false);
     expect(arms.vision[0]?.mode).toBe('cone');
@@ -91,12 +91,12 @@ describe('body profile', () => {
   });
 
   it('golden grafts are better and slightly different', () => {
-    const normal = resolveProfile(cfg, body({ head: 'carapace' }));
-    const golden = resolveProfile(cfg, body({ head: 'carapace' }, true));
+    const normal = resolveProfile(cfg, body({ skull: 'carapace' }));
+    const golden = resolveProfile(cfg, body({ skull: 'carapace' }, true));
     expect(golden.stats.armor).toBeGreaterThan(normal.stats.armor);
     expect(golden.stats.maxHpBonus).toBeGreaterThan(0);
-    expect(resolveProfile(cfg, body({ head: 'eyes' }, true)).flags.seeLoot).toBe(true);
-    expect(resolveProfile(cfg, body({ head: 'maw' }, true)).attacks.special?.def.healOnHit).toBeGreaterThan(0);
+    expect(resolveProfile(cfg, body({ skull: 'eyes' }, true)).flags.seeLoot).toBe(true);
+    expect(resolveProfile(cfg, body({ jaw: 'maw' }, true)).attacks.special?.def.healOnHit).toBeGreaterThan(0);
   });
 });
 
@@ -118,14 +118,14 @@ describe('vat', () => {
   it('loses the replaced graft by default, returns it when configured', () => {
     const lose = quietWorld();
     lose.player.inventory = [{ element: 'legs', golden: false }, { element: 'maw', golden: false }];
-    applyGraft(lose, 0, 'head');
-    applyGraft(lose, 0, 'head');
+    applyGraft(lose, 0, 'jaw');
+    applyGraft(lose, 0, 'jaw');
     expect(lose.player.inventory).toEqual([]);
 
     const keep = quietWorld(1, (c) => (c.tuning.vat.replacedGraftReturns = true));
     keep.player.inventory = [{ element: 'legs', golden: false }, { element: 'maw', golden: false }];
-    applyGraft(keep, 0, 'head');
-    applyGraft(keep, 0, 'head');
+    applyGraft(keep, 0, 'jaw');
+    applyGraft(keep, 0, 'jaw');
     expect(keep.player.inventory).toEqual([{ element: 'legs', golden: false }]);
   });
 

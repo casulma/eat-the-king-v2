@@ -1,6 +1,6 @@
 import { describeCell } from '../sim/grafts';
 import { SLOTS } from '../sim/types';
-import type { Body, Graft, World } from '../sim/types';
+import type { Body, Graft, Slot, World } from '../sim/types';
 import { applyGraft, applyRandomGraft, closeVat } from '../sim/vat';
 import type { GraftResult } from '../sim/vat';
 import type { MenuInput } from './input';
@@ -21,7 +21,8 @@ export function graftName(world: World, g: Graft): string {
 
 /** The vat menu: pick an element then a slot, or surrender to chance. */
 export class VatMenu {
-  stage: 'root' | 'slot' | 'anim' = 'root';
+  stage: 'root' | 'slot' | 'confirm' | 'anim' = 'root';
+  pendingSlot: Slot | null = null;
   cursor = 0;
   chosen = 0;
   message = '';
@@ -82,13 +83,22 @@ export class VatMenu {
     }
     const graft = p.inventory[this.chosen];
     if (!graft) return [];
+    if (this.stage === 'confirm' && this.pendingSlot) {
+      const current = p.body[this.pendingSlot];
+      const lost = current ? describeCell(world.cfg, current, this.pendingSlot).name : '';
+      const fate = v.replacedGraftReturns ? 'retournera au sac' : 'sera détruite';
+      return [
+        { label: 'Non, garder ce que j\'ai', detail: `${lost} restera en place.`, gold: false, disabled: false },
+        { label: `Oui, remplacer ${lost}`, detail: `${lost} ${fate}. Un emplacement ne porte qu'une greffe.`, gold: false, disabled: false },
+      ];
+    }
     return SLOTS.map((slot) => {
       const cell = describeCell(world.cfg, graft, slot);
       const current = p.body[slot];
       const fate = v.replacedGraftReturns ? 'retourne au sac' : 'sera perdu';
-      const replaces = current ? ` Remplace ${describeCell(world.cfg, current, slot).name} (${fate}).` : '';
+      const replaces = current ? ` REMPLACE ${describeCell(world.cfg, current, slot).name} (${fate}).` : '';
       return {
-        label: `${world.cfg.grafts.slots[slot]} : ${cell.name}`,
+        label: `${world.cfg.grafts.slots[slot]} : ${cell.name}${current ? '  ⚠ occupé' : ''}`,
         detail: `${cell.desc}${replaces}`,
         gold: graft.golden,
         disabled: false,
@@ -98,6 +108,7 @@ export class VatMenu {
 
   title(world: World): string {
     const graft = world.player.inventory[this.chosen];
+    if (this.stage === 'confirm') return 'Cet emplacement est déjà greffé';
     return this.stage === 'slot' && graft ? `Où greffer ${graftName(world, graft)} ?` : 'Cuve de greffe';
   }
 
@@ -117,7 +128,10 @@ export class VatMenu {
     if (m.up) this.cursor = (this.cursor + rows.length - 1) % rows.length;
     if (m.down) this.cursor = (this.cursor + 1) % rows.length;
     if (m.back) {
-      if (this.stage === 'slot') {
+      if (this.stage === 'confirm') {
+        this.stage = 'slot';
+        this.cursor = 0;
+      } else if (this.stage === 'slot') {
         this.stage = 'root';
         this.cursor = this.chosen + 1;
       } else closeVat(world);
@@ -125,8 +139,20 @@ export class VatMenu {
     }
     if (!m.confirm || rows[this.cursor]?.disabled) return;
 
-    if (this.stage === 'slot') {
-      const slot = SLOTS[this.cursor];
+    if (this.stage === 'confirm' && this.cursor === 0) {
+      this.stage = 'slot';
+      return;
+    }
+    if (this.stage === 'slot' && SLOTS[this.cursor] && world.player.body[SLOTS[this.cursor]!]) {
+      // Never destroy a graft without the player saying so.
+      this.pendingSlot = SLOTS[this.cursor]!;
+      this.message = '';
+      this.stage = 'confirm';
+      this.cursor = 0;
+      return;
+    }
+    if (this.stage === 'slot' || this.stage === 'confirm') {
+      const slot = this.stage === 'confirm' ? this.pendingSlot : SLOTS[this.cursor];
       const graft = world.player.inventory[this.chosen];
       if (slot && graft) {
         const before = structuredClone(world.player.body);
@@ -143,6 +169,7 @@ export class VatMenu {
       closeVat(world);
     } else {
       this.chosen = this.cursor - 1;
+      this.message = '';
       this.stage = 'slot';
       this.cursor = 0;
     }

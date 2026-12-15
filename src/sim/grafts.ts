@@ -3,7 +3,7 @@ import { FLAGS, MULT_STATS, SLOTS, STATS } from './types';
 import type { Body, BodyProfile, Effect, GameConfig, Graft, GraftCell, Slot } from './types';
 
 export function emptyBody(): Body {
-  return { head: null, arms: null, legs: null, back: null };
+  return { skull: null, jaw: null, arms: null, torso: null, legs: null, back: null };
 }
 
 export function getCell(cfg: GameConfig, element: string, slot: Slot): GraftCell {
