@@ -51,7 +51,11 @@ export function loadConfig(): GameConfig {
 }
 
 function saveOverrides(cfg: GameConfig): void {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(configOverrides(cfg)));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(configOverrides(cfg)));
+  } catch {
+    // Storage may be unavailable (sandboxed frame): tuning still applies for this session.
+  }
 }
 
 export interface DebugActions {
@@ -102,13 +106,17 @@ export function createDebugPanel(cfg: GameConfig, actions: DebugActions): GUI {
   tools.add({ f: actions.spawnWave }, 'f').name('nouvelle vague');
   tools.add({ f: actions.restart }, 'f').name('recommencer la salle (R)');
   tools
-    .add({ f: () => void navigator.clipboard?.writeText(JSON.stringify(configOverrides(cfg), null, 2)) }, 'f')
+    .add({ f: () => void navigator.clipboard?.writeText(JSON.stringify(configOverrides(cfg), null, 2)).catch(() => undefined) }, 'f')
     .name('copier mes réglages (JSON)');
   tools
     .add(
       {
         f: () => {
-          localStorage.removeItem(STORAGE_KEY);
+          try {
+            localStorage.removeItem(STORAGE_KEY);
+          } catch {
+            // Nothing saved to remove.
+          }
           location.reload();
         },
       },
