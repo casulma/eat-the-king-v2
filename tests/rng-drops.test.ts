@@ -34,8 +34,8 @@ describe('drops', () => {
 
   it('gives every guaranteed element of the first creature', () => {
     expect(rollLoot(Rng.fromSeed(1), cfg, 'carcass', false)).toEqual([
-      { element: 'legs', golden: false },
-      { element: 'maw', golden: false },
+      { element: 'legs', golden: false, stable: true },
+      { element: 'maw', golden: false, stable: true },
     ]);
   });
 

@@ -109,7 +109,7 @@ describe('vat', () => {
     ];
     const feet = w.player.y + w.player.h;
     applyGraft(w, 0, 'legs');
-    expect(w.player.body.legs).toEqual({ element: 'legs', golden: false });
+    expect(w.player.body.legs).toEqual({ element: 'legs', golden: false, outcome: 'normal' });
     expect(w.player.inventory).toEqual([{ element: 'maw', golden: false }]);
     expect(w.player.profile.flags.walk).toBe(true);
     expect(w.player.y + w.player.h).toBe(feet); // taller, feet still on the floor
@@ -142,6 +142,7 @@ describe('vat', () => {
       expect(w.player.ichor).toBe(w.cfg.tuning.vat.randomRewardIchor);
       expect(w.player.hp).toBe(50 + w.cfg.tuning.vat.randomRewardHeal);
       expect(w.player.body[r.slot]).toEqual(r.graft);
+      expect(r.rejected).toBe(false);
       expect(w.player.inventory).toHaveLength(2);
       return r;
     });

@@ -22,6 +22,12 @@ export type Button = 'attack' | 'special';
 export interface Graft {
   element: ElementId;
   golden: boolean;
+  /** How the graft took, rolled in the vat. Absent while the element is in the bag. */
+  outcome?: string;
+  /** Unwanted tissue grown by a degenerate graft. */
+  mutation?: string;
+  /** A stable element always takes normally (the first creature's organs). */
+  stable?: boolean;
 }
 export type Body = Record<Slot, Graft | null>;
 
@@ -93,7 +99,11 @@ export const STATS = [
   'stompDamage',
   'dodgeDamage',
   'maxHpBonus',
+  'damageMult',
+  'damageTakenMult',
 ] as const;
+/** Stats that multiply: their neutral value is 1. */
+export const MULT_STATS: readonly string[] = ['moveSpeedMult', 'damageMult', 'damageTakenMult'];
 export type StatId = (typeof STATS)[number];
 export const FLAGS = ['walk', 'devour', 'seeLoot'] as const;
 export type FlagId = (typeof FLAGS)[number];
@@ -108,7 +118,7 @@ export type Effect =
   | { type: 'stat'; stat: StatId; op: 'add' | 'mul' | 'max'; value: number }
   | { type: 'flag'; flag: FlagId }
   | ({ type: 'vision' } & VisionSource)
-  | { type: 'attack'; button: Button; attack: string };
+  | { type: 'attack'; button: Button; attack: string; scale?: number };
 
 export interface GraftCell {
   name: string;
@@ -116,9 +126,27 @@ export interface GraftCell {
   effects: Effect[];
   golden: { desc: string; effects: Effect[] };
 }
+export interface OutcomeDef {
+  name: string;
+  desc: string;
+  weight: number;
+  /** Multiplies the numeric effects of the graft. */
+  efficiency: number;
+  mutates: boolean;
+  rejected: boolean;
+}
+export interface MutationDef {
+  name: string;
+  desc: string;
+  effects: Effect[];
+}
 export interface GraftTable {
   slots: Record<Slot, string>;
   base: Effect[];
+  /** Sight radius of a full-vision graft whose efficiency is below 1, before scaling. */
+  impairedSightRadius: number;
+  outcomes: Record<string, OutcomeDef>;
+  mutations: Record<string, MutationDef>;
   elements: Record<ElementId, { name: string; cells: Record<Slot, GraftCell> }>;
 }
 
@@ -128,6 +156,8 @@ export interface RoomDef {
   solids: Rect[];
   playerSpawn: Vec;
   carcass: Vec;
+  /** Element given by the first fighter killed (see tuning.drops.firstKillGivesRoomDrop). */
+  firstKillDrop: string;
   vats: Vec[];
   enemies: { type: string; x: number; golden: boolean }[];
 }
@@ -253,7 +283,7 @@ export type GameEvent =
   | { type: 'attack'; x: number; y: number; by: 'enemy' | 'player' }
   | { type: 'windup'; x: number; y: number }
   | { type: 'eat'; x: number; y: number; loot: Graft[] }
-  | { type: 'graft'; slot: Slot; graft: Graft; random: boolean }
+  | { type: 'graft'; slot: Slot; graft: Graft; random: boolean; rejected: boolean }
   | { type: 'vatOpen' };
 
 export interface World {
@@ -271,6 +301,7 @@ export interface World {
   events: GameEvent[];
   nextId: number;
   carcassSpawned: boolean;
+  firstKillDone: boolean;
   respawnTimer: number;
   prevInput: InputFrame;
 }

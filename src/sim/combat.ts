@@ -20,6 +20,16 @@ export function addHitstop(world: World, frames: number): void {
 function killEnemy(world: World, e: Enemy): void {
   world.enemies = world.enemies.filter((other) => other !== e);
   const h = Math.max(6, Math.round(e.h * 0.6));
+  let loot = rollLoot(worldRng(world), world.cfg, e.type, e.golden);
+  // Sight comes early: the first fighter killed always gives the room's promised element.
+  const isFighter = !getEnemyDef(world.cfg, e.type).guaranteed?.length;
+  if (isFighter && !world.firstKillDone) {
+    world.firstKillDone = true;
+    const promised = world.cfg.room.firstKillDrop;
+    if (world.cfg.tuning.drops.firstKillGivesRoomDrop && promised) {
+      loot = [{ element: promised, golden: loot[0]?.element === promised && loot[0].golden }];
+    }
+  }
   world.corpses.push({
     id: world.nextId++,
     type: e.type,
@@ -30,7 +40,7 @@ function killEnemy(world: World, e: Enemy): void {
     h,
     vy: 0,
     grounded: false,
-    loot: rollLoot(worldRng(world), world.cfg, e.type, e.golden),
+    loot,
     progress: 0,
   });
   const c = centerOf(e);
@@ -76,7 +86,7 @@ export function damagePlayer(
   let reduction = type === 'physical' ? stats.armor : stats.psychicResist;
   if (fromBehind) reduction = 1 - (1 - reduction) * (1 - stats.rearGuard);
   reduction = Math.min(Math.max(reduction, 0), t.combat.maxDamageReduction);
-  const dealt = Math.max(1, Math.round(damage * (1 - reduction)));
+  const dealt = Math.max(1, Math.round(damage * (1 - reduction) * stats.damageTakenMult));
 
   p.hp -= dealt;
   emit(world, { type: 'hit', x: c.x, y: c.y, damage: dealt, target: 'player', heavy: dealt >= 15 });
@@ -197,7 +207,7 @@ export function resolvePlayerHits(world: World): void {
     let connected = false;
     for (const e of [...world.enemies]) {
       if (p.hitIds.includes(e.id) || !overlaps(box, e)) continue;
-      hitEnemy(world, e, a.damage, a.knockback, a.hitstun ?? t.combat.enemyHurtFrames, a.hitstop);
+      hitEnemy(world, e, Math.round(a.damage * stats.damageMult), a.knockback, a.hitstun ?? t.combat.enemyHurtFrames, a.hitstop);
       connected = true;
     }
     if (connected) {

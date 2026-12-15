@@ -22,6 +22,7 @@ export function createWorld(cfg: GameConfig, seed: number): World {
     events: [],
     nextId: 1,
     carcassSpawned: false,
+    firstKillDone: false,
     respawnTimer: 0,
     prevInput: { ...NO_INPUT },
   };

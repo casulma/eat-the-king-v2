@@ -3,7 +3,7 @@ import { defaultConfig } from '../src/sim/config';
 import type { InputFrame, World } from '../src/sim/types';
 import { applyGraft, closeVat, nearbyVat } from '../src/sim/vat';
 import { createWorld, stepWorld } from '../src/sim/world';
-import { input, run } from './helpers';
+import { calm, input, run } from './helpers';
 
 function until(w: World, cond: () => boolean, frame: Partial<InputFrame>, max = 1200): void {
   for (let i = 0; i < max && !cond(); i++) stepWorld(w, input(frame));
@@ -12,7 +12,7 @@ function until(w: World, cond: () => boolean, frame: Partial<InputFrame>, max = 
 
 describe('the first room', () => {
   it('plays out: a creature falls and dies, the glob eats it, grafts, walks and bites', () => {
-    const w = createWorld(defaultConfig(), 123);
+    const w = createWorld(calm(defaultConfig()), 123);
     expect(w.enemies.map((e) => [e.type, e.golden])).toEqual([
       ['rampant', true],
       ['crieur', false],

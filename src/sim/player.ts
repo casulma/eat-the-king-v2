@@ -162,7 +162,7 @@ export function updatePlayer(world: World, input: InputFrame): void {
             p.coyote = 0;
           }
         }
-        if (a.projectile) spawnProjectile(world, 'player', c, { x: p.facing, y: 0 }, a, a.damage);
+        if (a.projectile) spawnProjectile(world, 'player', c, { x: p.facing, y: 0 }, a, Math.round(a.damage * p.profile.stats.damageMult));
       }
       const total = a.startup + a.active + a.recovery;
       if (p.stateFrame >= (a.cancelFrom ?? total) && tryActions(world, input)) break;

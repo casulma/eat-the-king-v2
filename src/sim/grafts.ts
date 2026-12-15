@@ -1,5 +1,5 @@
 import { getAttack } from './config';
-import { FLAGS, SLOTS, STATS } from './types';
+import { FLAGS, MULT_STATS, SLOTS, STATS } from './types';
 import type { Body, BodyProfile, Effect, GameConfig, Graft, GraftCell, Slot } from './types';
 
 export function emptyBody(): Body {
@@ -12,22 +12,56 @@ export function getCell(cfg: GameConfig, element: string, slot: Slot): GraftCell
   return cell;
 }
 
-/** Effects of one graft in one slot; golden grafts add their extra effects after the base ones. */
+export function efficiencyOf(cfg: GameConfig, graft: Graft): number {
+  return cfg.grafts.outcomes[graft.outcome ?? 'normal']?.efficiency ?? 1;
+}
+
+/** Scales the numeric part of an effect by the efficiency of the graft. */
+function scaleEffect(cfg: GameConfig, e: Effect, k: number): Effect {
+  if (k === 1) return e;
+  switch (e.type) {
+    case 'stat':
+      return { ...e, value: e.op === 'mul' ? 1 + (e.value - 1) * k : e.value * k };
+    case 'attack':
+      return { ...e, scale: (e.scale ?? 1) * k };
+    case 'vision':
+      if (e.mode === 'full') return k < 1 ? { type: 'vision', mode: 'radius', radius: cfg.grafts.impairedSightRadius * k } : e;
+      if (e.mode === 'radius') return { ...e, radius: e.radius * k };
+      if (e.mode === 'cone') return { ...e, range: e.range * k };
+      return { ...e, height: e.height * k };
+    default:
+      return e;
+  }
+}
+
+/**
+ * Effects of one graft in one slot: the cell, its golden extras, scaled by how the graft took,
+ * plus the unwanted tissue of a degenerate graft.
+ */
 export function cellEffects(cfg: GameConfig, graft: Graft, slot: Slot): Effect[] {
   const cell = getCell(cfg, graft.element, slot);
-  return graft.golden ? [...cell.effects, ...cell.golden.effects] : cell.effects;
+  const own = graft.golden ? [...cell.effects, ...cell.golden.effects] : cell.effects;
+  const k = efficiencyOf(cfg, graft);
+  const mutation = graft.mutation ? (cfg.grafts.mutations[graft.mutation]?.effects ?? []) : [];
+  return [...own.map((e) => scaleEffect(cfg, e, k)), ...mutation];
 }
 
 export function describeCell(cfg: GameConfig, graft: Graft, slot: Slot): { name: string; desc: string } {
   const cell = getCell(cfg, graft.element, slot);
-  return graft.golden
-    ? { name: `${cell.name} (doré)`, desc: `${cell.desc} ${cell.golden.desc}` }
-    : { name: cell.name, desc: cell.desc };
+  const tags: string[] = [];
+  if (graft.golden) tags.push('doré');
+  if (graft.outcome && graft.outcome !== 'normal') tags.push(cfg.grafts.outcomes[graft.outcome]?.name ?? graft.outcome);
+  const mutation = graft.mutation ? cfg.grafts.mutations[graft.mutation] : undefined;
+  return {
+    name: tags.length ? `${cell.name} (${tags.join(', ')})` : cell.name,
+    desc: [cell.desc, graft.golden ? cell.golden.desc : '', mutation ? `${mutation.name} : ${mutation.desc}` : '']
+      .filter(Boolean)
+      .join(' '),
+  };
 }
-
 /** Turns a body into what the simulation and the renderer need to know about it. */
 export function resolveProfile(cfg: GameConfig, body: Body): BodyProfile {
-  const stats = Object.fromEntries(STATS.map((s) => [s, s === 'moveSpeedMult' ? 1 : 0])) as BodyProfile['stats'];
+  const stats = Object.fromEntries(STATS.map((s) => [s, MULT_STATS.includes(s) ? 1 : 0])) as BodyProfile['stats'];
   const flags = Object.fromEntries(FLAGS.map((f) => [f, false])) as BodyProfile['flags'];
   const profile: BodyProfile = { stats, flags, vision: [], fullVision: false, attacks: {} };
 
@@ -52,7 +86,14 @@ export function resolveProfile(cfg: GameConfig, body: Body): BodyProfile {
         profile.vision.push(e);
         break;
       case 'attack':
-        profile.attacks[e.button] = { id: e.attack, def: getAttack(cfg, e.attack) };
+        {
+          const def = getAttack(cfg, e.attack);
+          const scale = e.scale ?? 1;
+          profile.attacks[e.button] = {
+            id: e.attack,
+            def: scale === 1 ? def : { ...def, damage: Math.max(1, Math.round(def.damage * scale)) },
+          };
+        }
         break;
     }
   }

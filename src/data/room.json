@@ -11,6 +11,7 @@
   ],
   "playerSpawn": { "x": 90, "y": 200 },
   "carcass": { "x": 190, "y": -40 },
+  "firstKillDrop": "eyes",
   "vats": [{ "x": 300, "y": 230 }],
   "enemies": [
     { "type": "rampant", "x": 620, "golden": true },

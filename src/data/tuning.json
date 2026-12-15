@@ -1,5 +1,5 @@
 {
-  "player": { "maxHp": 100, "width": 14, "height": 14, "walkHeight": 20, "hurtFrames": 14, "hurtIframes": 45 },
+  "player": { "maxHp": 100, "width": 16, "height": 16, "walkHeight": 26, "hurtFrames": 14, "hurtIframes": 45 },
   "gravity": { "rise": 1500, "fall": 2100, "maxFall": 520 },
   "roll": { "maxSpeed": 135, "accel": 380, "friction": 260, "airAccel": 160 },
   "walk": { "maxSpeed": 120, "accel": 1400, "friction": 1800, "airAccel": 900 },
@@ -17,6 +17,7 @@
   },
   "eat": { "reach": 8, "absorbSeconds": 2.5, "devourSeconds": 0.45, "heal": 8 },
   "drops": {
+    "firstKillGivesRoomDrop": true,
     "baseChance": 0.45,
     "goldenEnemyChance": 0.8,
     "goldenGraftChance": 0.06,

@@ -4,9 +4,16 @@ import { NO_INPUT } from '../src/sim/types';
 import type { Body, GameConfig, InputFrame, World } from '../src/sim/types';
 import { createWorld, stepWorld } from '../src/sim/world';
 
+/** Every graft takes normally, and no scripted first drop. */
+export function calm(cfg: GameConfig): GameConfig {
+  for (const [id, o] of Object.entries(cfg.grafts.outcomes)) o.weight = id === 'normal' ? 1 : 0;
+  cfg.tuning.drops.firstKillGivesRoomDrop = false;
+  return cfg;
+}
+
 /** A quiet world: no scripted carcass, no enemies, no respawn. */
 export function quietWorld(seed = 1, tweak?: (cfg: GameConfig) => void): World {
-  const cfg = defaultConfig();
+  const cfg = calm(defaultConfig());
   cfg.room.enemies = [];
   cfg.tuning.room.carcassFallSeconds = 1e9;
   cfg.tuning.room.respawnSeconds = 0;

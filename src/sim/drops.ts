@@ -9,7 +9,7 @@ import type { GameConfig, Graft } from './types';
 export function rollLoot(rng: Rng, cfg: GameConfig, enemyType: string, golden: boolean): Graft[] {
   const def = getEnemyDef(cfg, enemyType);
   const d = cfg.tuning.drops;
-  if (def.guaranteed?.length) return def.guaranteed.map((element) => ({ element, golden: false }));
+  if (def.guaranteed?.length) return def.guaranteed.map((element) => ({ element, golden: false, stable: true }));
   if (!def.dropTable) return [];
   if (!rng.chance(golden ? d.goldenEnemyChance : d.baseChance)) return [];
   const element = rng.weighted(def.dropTable);
