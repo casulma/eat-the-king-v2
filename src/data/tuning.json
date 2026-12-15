@@ -17,7 +17,7 @@
   },
   "eat": { "reach": 8, "absorbSeconds": 2.5, "devourSeconds": 0.45, "heal": 8 },
   "drops": {
-    "firstKillGivesRoomDrop": true,
+    "firstKillGivesRoomDrop": false,
     "baseChance": 0.45,
     "goldenEnemyChance": 0.8,
     "goldenGraftChance": 0.06,

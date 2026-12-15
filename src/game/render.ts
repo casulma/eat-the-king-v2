@@ -233,8 +233,8 @@ export class Renderer {
     for (const e of world.enemies) {
       drawEnemy(ctx, e, getEnemyDef(world.cfg, e.type).ai, world.frame, 'flesh');
       if (e.hp < e.maxHp) {
-        px(ctx, '#050406', e.x, e.y - 12, e.w, 2);
-        px(ctx, '#a84050', e.x, e.y - 12, Math.max(1, Math.round((e.w * e.hp) / e.maxHp)), 2);
+        px(ctx, '#050406', e.x, e.y - 14, e.w, 2);
+        px(ctx, '#a84050', e.x, e.y - 14, Math.max(1, Math.round((e.w * e.hp) / e.maxHp)), 2);
       }
     }
     for (const pr of world.projectiles) {

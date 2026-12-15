@@ -1,4 +1,5 @@
 import { centerOf, emit, resolveEnemyHits, resolvePlayerHits, updateCorpses, updateProjectiles } from './combat';
+import { getEnemyDef } from './config';
 import { spawnEnemy, updateEnemies } from './enemies';
 import { overlaps } from './physics';
 import { createPlayer, updatePlayer } from './player';
@@ -32,9 +33,15 @@ export function createWorld(cfg: GameConfig, seed: number): World {
 
 /** Spawns the room's enemies, on the ground or falling from the sky. */
 export function spawnWave(world: World, fromSky: boolean): void {
-  const floorY = world.cfg.room.height - 60;
   for (const spec of world.cfg.room.enemies) {
-    spawnEnemy(world, spec.type, spec.x, fromSky ? -40 : floorY, spec.golden);
+    const def = getEnemyDef(world.cfg, spec.type);
+    // Stand on (or float above) the lowest ground under the spawn point.
+    let ground = 0;
+    for (const s of world.cfg.room.solids) {
+      if (spec.x >= s.x && spec.x <= s.x + s.w) ground = Math.max(ground, s.y);
+    }
+    const y = ground - def.h - (def.hover ?? 0) - 1;
+    spawnEnemy(world, spec.type, spec.x, fromSky ? -40 : y, spec.golden);
   }
 }
 

@@ -119,8 +119,22 @@ function updateEnemy(world: World, e: Enemy): void {
       break;
   }
 
-  e.vy = Math.min(e.vy + t.gravity.fall * DT, t.gravity.maxFall);
+  let hoverTarget: number | null = null;
+  if (def.hover) {
+    // Floaters hold a height above whatever ground lies beneath them.
+    const cx = e.x + e.w / 2;
+    let ground = world.cfg.room.height;
+    for (const s of world.cfg.room.solids) {
+      if (cx >= s.x && cx <= s.x + s.w && s.y >= e.y + e.h - 6) ground = Math.min(ground, s.y);
+    }
+    hoverTarget = ground - e.h - def.hover;
+    const wanted = Math.min(Math.max((hoverTarget - e.y) * 6, -160), t.gravity.maxFall);
+    e.vy = approach(e.vy, wanted, 1400 * DT);
+  } else {
+    e.vy = Math.min(e.vy + t.gravity.fall * DT, t.gravity.maxFall);
+  }
   const landing = moveAndCollide(e, world.cfg.room.solids, DT);
+  if (hoverTarget !== null) e.grounded = Math.abs(e.y - hoverTarget) < 4;
   if (e.state === 'fall' && e.grounded) {
     emit(world, { type: 'impact', x: e.x + e.w / 2, y: e.y + e.h });
     if (def.ai === 'carcass') damageEnemy(world, e, e.hp, { x: 0, y: 0 }, 0);

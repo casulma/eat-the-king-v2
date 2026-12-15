@@ -105,8 +105,9 @@ Le code ne connaît pas les greffes, seulement ces primitives (`src/sim/grafts.t
 Tirage à la mort de l'ennemi (pour que `seeLoot` puisse le montrer), obtenu quand le cadavre est
 mangé. Constantes dans `tuning.json` § `drops` :
 
-0. le **premier combattant tué donne des yeux** (`drops.firstKillGivesRoomDrop`, élément dans
-   `room.json` § `firstKillDrop`) : on ne reste pas aveugle longtemps ;
+0. la première créature donne **yeux, jambes et gueule** : le noir n'est qu'un prologue. (Option
+   désactivée par défaut : `drops.firstKillGivesRoomDrop` fait donner des yeux au premier
+   combattant tué.)
 1. l'ennemi a une liste `guaranteed` (la première créature) → tous ces éléments, non dorés ;
 2. sinon : chance `baseChance` (`goldenEnemyChance` si l'ennemi est doré) d'obtenir **un** élément ;
 3. l'élément est choisi selon les poids `dropTable` de l'ennemi (`enemies.json`) ;
@@ -230,8 +231,9 @@ Sans menu, sans histoire, sans génération de niveau.
 5. Deux autres ennemis, dont un aux reflets dorés ; taux de drop réels.
 6. Yeux et carapace en drop, avec leurs effets (les quatre emplacements sont implémentés).
 
-Ennemis : la **charogne céleste** (tombe et meurt), le **rampant** (corps à corps, physique, doré
-dans la salle) et le **crieur** (tire un orbe psychique).
+Ennemis : la **charogne céleste** (tombe et meurt), le **rampant** (humanoïde difforme aux bras
+trop longs, corps à corps, doré dans la salle) et la **corolle** (fleur de chair flottante
+couverte d'yeux, tire un orbe psychique ; identifiant `crieur`).
 
 ## 8. Valeurs par défaut choisies faute de règle
 

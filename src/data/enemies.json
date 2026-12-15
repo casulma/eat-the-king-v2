@@ -1,27 +1,94 @@
 {
   "carcass": {
-    "name": "Charogne céleste", "ai": "carcass", "hp": 1, "w": 24, "h": 14,
-    "guaranteed": ["legs", "maw"]
+    "name": "Charogne céleste",
+    "ai": "carcass",
+    "hp": 1,
+    "w": 24,
+    "h": 14,
+    "guaranteed": [
+      "eyes",
+      "legs",
+      "maw"
+    ]
   },
   "rampant": {
-    "name": "Rampant", "ai": "melee", "hp": 55, "w": 18, "h": 14,
-    "speed": 50, "aggroRange": 150, "attackRange": 36, "keepAway": 0, "cooldownFrames": 40,
+    "name": "Rampant",
+    "ai": "melee",
+    "hp": 55,
+    "w": 14,
+    "h": 26,
+    "speed": 50,
+    "aggroRange": 150,
+    "attackRange": 36,
+    "keepAway": 0,
+    "cooldownFrames": 40,
     "attack": {
-      "name": "Bond", "startup": 28, "active": 12, "recovery": 30,
-      "hitbox": { "x": -9, "y": 0, "w": 20, "h": 16 },
-      "impulse": { "x": 230, "y": -70 },
-      "damage": 12, "knockback": { "x": 190, "y": -130 }, "hitstop": 6, "type": "physical"
+      "name": "Bond",
+      "startup": 28,
+      "active": 12,
+      "recovery": 30,
+      "hitbox": {
+        "x": -8,
+        "y": 2,
+        "w": 22,
+        "h": 22
+      },
+      "impulse": {
+        "x": 230,
+        "y": -70
+      },
+      "damage": 12,
+      "knockback": {
+        "x": 190,
+        "y": -130
+      },
+      "hitstop": 6,
+      "type": "physical"
     },
-    "dropTable": { "eyes": 3, "carapace": 4, "legs": 1, "maw": 1 }
+    "dropTable": {
+      "eyes": 3,
+      "carapace": 4,
+      "legs": 1,
+      "maw": 1
+    }
   },
   "crieur": {
-    "name": "Crieur", "ai": "ranged", "hp": 38, "w": 14, "h": 22,
-    "speed": 35, "aggroRange": 210, "attackRange": 170, "keepAway": 70, "cooldownFrames": 70,
+    "name": "Corolle",
+    "ai": "ranged",
+    "hp": 38,
+    "w": 14,
+    "h": 22,
+    "speed": 35,
+    "aggroRange": 210,
+    "attackRange": 170,
+    "keepAway": 70,
+    "cooldownFrames": 70,
     "attack": {
-      "name": "Orbe", "startup": 34, "active": 1, "recovery": 26,
-      "projectile": { "speed": 150, "lifeFrames": 110, "w": 7, "h": 7, "pierce": false },
-      "damage": 10, "knockback": { "x": 110, "y": -60 }, "hitstop": 4, "type": "psychic"
+      "name": "Orbe",
+      "startup": 34,
+      "active": 1,
+      "recovery": 26,
+      "projectile": {
+        "speed": 150,
+        "lifeFrames": 110,
+        "w": 7,
+        "h": 7,
+        "pierce": false
+      },
+      "damage": 10,
+      "knockback": {
+        "x": 110,
+        "y": -60
+      },
+      "hitstop": 4,
+      "type": "psychic"
     },
-    "dropTable": { "eyes": 5, "carapace": 2, "legs": 1, "maw": 1 }
+    "dropTable": {
+      "eyes": 5,
+      "carapace": 2,
+      "legs": 1,
+      "maw": 1
+    },
+    "hover": 12
   }
 }

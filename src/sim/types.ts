@@ -81,6 +81,8 @@ export interface EnemyDef {
   attackRange?: number;
   keepAway?: number;
   cooldownFrames?: number;
+  /** Floats this many pixels above the ground instead of walking. */
+  hover?: number;
   attack?: AttackDef;
   guaranteed?: ElementId[];
   dropTable?: Record<ElementId, number>;

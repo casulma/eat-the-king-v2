@@ -21,15 +21,15 @@ describe('the first room', () => {
     // The creature falls from the sky and dies on impact.
     until(w, () => w.corpses.some((c) => c.type === 'carcass' && c.grounded), {});
     const corpse = w.corpses[0]!;
-    expect(corpse.loot.map((g) => g.element)).toEqual(['legs', 'maw']);
+    expect(corpse.loot.map((g) => g.element)).toEqual(['eyes', 'legs', 'maw']);
 
     // The glob rolls onto it and absorbs it slowly.
     const target = corpse.x + corpse.w / 2;
-    for (let i = 0; i < 1500 && w.player.inventory.length < 2; i++) {
+    for (let i = 0; i < 1500 && w.player.inventory.length < 3; i++) {
       const diff = target - (w.player.x + w.player.w / 2);
       stepWorld(w, input({ moveX: Math.abs(diff) > 6 ? Math.sign(diff) : 0 }));
     }
-    expect(w.player.inventory).toHaveLength(2);
+    expect(w.player.inventory).toHaveLength(3);
     expect(w.corpses).toHaveLength(0);
 
     // It rolls to the vat and opens it.
@@ -42,8 +42,8 @@ describe('the first room', () => {
     run(w, 30, { moveX: 1 });
     expect(w.frame).toBe(frame); // paused while grafting
 
-    applyGraft(w, 0, 'legs');
-    applyGraft(w, 0, 'head');
+    applyGraft(w, 1, 'legs');
+    applyGraft(w, 1, 'head');
     closeVat(w);
     expect(w.player.profile.flags.walk).toBe(true);
 

@@ -422,104 +422,137 @@ export function drawEnemy(ctx: Ctx, e: Enemy, ai: string, frame: number, pass: P
   const base = e.y + e.h;
   const hurt = e.state === 'hurt' && e.stateFrame < 5;
   const windup = e.state === 'windup';
+  const strike = e.state === 'strike';
   const flash = windup && (e.stateFrame >> 2) % 2 === 0;
   const gold = pass === 'gold';
   if (gold && !e.golden) return;
-  const bone = gold ? GOLDS : BONE;
+  const W = '#f0ead2';
+  const skin = (c: string): string => (hurt ? W : c);
+  const iris = gold ? GOLDS.l : flash ? W : '#86a043';
+  const eye = (x: number, y: number, r: number): void => {
+    if (!gold) disc(ctx, INK, x, y, r + 0.8);
+    disc(ctx, gold ? GOLDS.m : W, x, y, r);
+    disc(ctx, gold ? GOLDS.d : iris === W ? '#a84050' : iris, x + f * r * 0.3, y, r * 0.55);
+    if (r >= 1.4) disc(ctx, INK, x + f * r * 0.4, y, r * 0.25);
+  };
 
   if (ai === 'melee') {
-    const crouch = windup ? 3 : 0;
-    const stretch = e.state === 'strike' ? 4 : 0;
-    const top = e.y + crouch - 2;
-    const walk = Math.abs(e.vx) > 5 && e.grounded ? frame / 4 : 0;
+    // A hunched, misgrown humanoid: arms too long, eyes where they should not be.
+    const walk = Math.abs(e.vx) > 5 && e.grounded ? frame / 5 : 0;
+    const lean = windup ? -2 : strike ? 5 : 2;
+    const hipY = base - 11;
+    const shX = cx + f * lean;
+    const shY = base - 21 + (windup ? 2 : 0);
+    const headX = shX + f * 4;
+    const headY = shY - 4;
     if (!gold) {
-      for (let i = 0; i < 4; i++) {
-        const lx = cx - 7 + i * 4.6;
-        const s = Math.sin(walk + i * 1.7) * 2.5;
-        line(ctx, INK, 3, [lx, base - 6, lx + s - f * 2, base - 3, lx + s, base]);
-        line(ctx, '#574a52', 1.6, [lx, base - 6, lx + s - f * 2, base - 3, lx + s, base]);
+      // Legs, bent the wrong way.
+      for (const i of [-1, 1]) {
+        const s = Math.sin(walk + (i > 0 ? Math.PI : 0)) * 3;
+        const hx = cx + i * 2;
+        const fx = hx + s * f + i;
+        const fy = base - Math.max(0, Math.cos(walk + (i > 0 ? Math.PI : 0))) * (walk ? 2 : 0);
+        const kx = (hx + fx) / 2 - f * 3;
+        line(ctx, INK, 4, [hx, hipY, kx, base - 5, fx, fy]);
+        line(ctx, skin('#7a6a68'), 2.2, [hx, hipY, kx, base - 5]);
+        line(ctx, skin('#574a52'), 1.8, [kx, base - 5, fx, fy, fx + f * 3, fy]);
       }
-      ctx.fillStyle = INK;
-      ctx.beginPath();
-      ctx.ellipse(cx, (top + base) / 2 - 1, e.w / 2 + 3 + stretch, (base - top) / 2 + 1, 0, 0, Math.PI * 2);
-      ctx.fill();
-      const g = ctx.createLinearGradient(0, top, 0, base);
-      g.addColorStop(0, hurt ? '#f0ead2' : flash ? '#cf6f72' : '#7a6a68');
-      g.addColorStop(0.5, hurt ? '#f0ead2' : flash ? '#a84050' : '#574a52');
-      g.addColorStop(1, hurt ? '#f0ead2' : '#2e2530');
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.ellipse(cx, (top + base) / 2 - 1, e.w / 2 + 2 + stretch, (base - top) / 2, 0, 0, Math.PI * 2);
-      ctx.fill();
-      // Head and jaw.
-      const hx = cx + f * (e.w / 2 + 2 + stretch);
-      const gape = windup ? 3 : e.state === 'strike' ? 1 : 1.5;
-      poly(ctx, INK, [hx - f * 4, base - 11, hx + f * 6, base - 8 - gape, hx + f * 6, base - 3 + gape, hx - f * 4, base - 2]);
-      poly(ctx, hurt ? '#f0ead2' : '#574a52', [hx - f * 4, base - 10, hx + f * 5, base - 8 - gape, hx + f * 2, base - 6, hx - f * 4, base - 6]);
-      line(ctx, BONE.l, 1, [hx + f, base - 6 - gape * 0.4, hx + f * 5, base - 7 - gape]);
-      line(ctx, BONE.l, 1, [hx + f, base - 4 + gape * 0.4, hx + f * 5, base - 3 + gape]);
-      disc(ctx, flash ? '#f0ead2' : '#86a043', hx - f, base - 8, 1.2);
+      // Torso.
+      line(ctx, INK, 10, [cx, hipY, shX, shY]);
+      line(ctx, skin(flash ? '#a84050' : '#7c2433'), 7.5, [cx, hipY, shX, shY]);
+      line(ctx, skin(flash ? '#cf6f72' : '#a84050'), 3, [cx + f, hipY - 1, shX + f, shY + 1]);
+      for (let i = 0; i < 3; i++) line(ctx, '#4f1622', 0.8, [cx + f * (1 + i * 0.6) - 3, hipY - 2 - i * 3, cx + f * (1 + i * 0.6) + 3, hipY - 3 - i * 3]);
+      // Growths on the back.
+      for (let i = 0; i < 3; i++) {
+        const gx = cx - f * (3 + i * 0.5) + f * lean * (i / 3);
+        const gy = hipY - 2 - i * 4.5;
+        const r = 2.6 - i * 0.4 + Math.sin(frame / 15 + i) * 0.3;
+        disc(ctx, INK, gx - f * 2, gy, r + 1);
+        disc(ctx, skin(i % 2 ? '#a84050' : '#cf6f72'), gx - f * 2, gy, r);
+      }
+      // Head: small, jawed.
+      const gape = windup ? 3 : strike ? 0.5 : 1.2;
+      disc(ctx, INK, headX, headY, 5);
+      disc(ctx, skin('#a39684'), headX, headY - 0.5, 4);
+      poly(ctx, INK, [headX - f, headY + 1, headX + f * 6, headY + 1, headX + f * 5, headY + 3 + gape, headX - f, headY + 4 + gape]);
+      line(ctx, W, 1, [headX + f, headY + 1.5, headX + f * 5, headY + 1.5]);
+      line(ctx, W, 1, [headX + f, headY + 3 + gape, headX + f * 4, headY + 2.5 + gape]);
     }
-    // Spine.
-    for (let i = 0; i < 5; i++) {
-      const sx = cx - 8 + i * 4;
-      const h = 3 + (i % 2) * 2 + (windup ? 2 : 0);
-      if (!gold) poly(ctx, INK, [sx - 2, top + 3, sx + 3, top + 3, sx - f, top - h - 1]);
-      poly(ctx, bone.l, [sx - 1, top + 2, sx + 2, top + 2, sx - f, top - h]);
+    // Eyes: on the head, the shoulder, the belly.
+    eye(headX + f * 2, headY - 1.5, 1.5);
+    eye(headX - f * 1.5, headY - 2.5, 1);
+    eye(shX - f * 2, shY + 3, 1.8);
+    eye(cx + f * 2, hipY - 3, 1.3);
+    // Arms: long enough to drag on the floor.
+    for (const i of [0, 1]) {
+      const sx = shX - f * i * 2;
+      let ex = sx + f * 4;
+      let ey = shY + 8;
+      let hx = sx + f * 7;
+      let hy = base - 2 - i;
+      if (windup) {
+        ex = sx - f * 5;
+        ey = shY - 4;
+        hx = sx - f * 8;
+        hy = shY - 12 + i * 3;
+      } else if (strike) {
+        ex = sx + f * 7;
+        ey = shY + 2;
+        hx = sx + f * 15;
+        hy = shY + 6 + i * 3;
+      } else {
+        hx += Math.sin(walk + i * 3) * 2;
+      }
+      if (!gold) {
+        line(ctx, INK, 3.6, [sx, shY + 1, ex, ey, hx, hy]);
+        line(ctx, skin('#a39684'), 2, [sx, shY + 1, ex, ey]);
+        line(ctx, skin('#7a6a68'), 1.6, [ex, ey, hx, hy]);
+      }
+      // Claws.
+      for (const k of [-1.5, 0, 1.5]) line(ctx, gold ? GOLDS.l : W, 1, [hx, hy, hx + f * 3, hy + k]);
     }
     if (gold) {
-      line(ctx, GOLDS.m, 1, [cx - e.w / 2, top + 4, cx + e.w / 2, top + 4]);
-      const k = (frame >> 2) + e.id * 7;
-      disc(ctx, GOLDS.l, e.x + hash(k) * e.w, e.y + hash(k + 1) * e.h, 0.8);
+      for (let i = 0; i < 3; i++) poly(ctx, GOLDS.l, [cx - f * 4 - 1, hipY - 3 - i * 4.5, cx - f * 4 + 1, hipY - 5 - i * 4.5, cx - f * 9, hipY - 7 - i * 4.5]);
     }
   } else if (ai === 'ranged') {
-    const sway = Math.sin(frame / 22 + e.id) * 1.2;
-    const top = e.y - 3;
+    // A flower of flesh that floats and watches.
+    const bob = Math.sin(frame / 26 + e.id) * 2;
+    const hx = cx;
+    const hy = e.y + 8 + bob;
+    const open = windup ? 1 + Math.min(0.6, e.stateFrame / 40) : 1;
+    const petals = 7;
+    const spin = frame / 90 + e.id;
     if (!gold) {
-      poly(ctx, INK, [cx - 4 + sway, top + 5, cx + 4 + sway, top + 5, cx + e.w / 2 + 3, base, cx - e.w / 2 - 3, base]);
-      const g = ctx.createLinearGradient(0, top, 0, base);
-      g.addColorStop(0, hurt ? '#f0ead2' : '#7a6a68');
-      g.addColorStop(0.3, hurt ? '#f0ead2' : '#5a3a8c');
-      g.addColorStop(1, hurt ? '#f0ead2' : '#241a36');
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.moveTo(cx - 3 + sway, top + 6);
-      ctx.lineTo(cx + 3 + sway, top + 6);
-      ctx.lineTo(cx + e.w / 2 + 2, base);
-      ctx.lineTo(cx - e.w / 2 - 2, base);
-      ctx.closePath();
-      ctx.fill();
-      // Tatters.
-      for (let i = -2; i <= 2; i++) line(ctx, '#16111a', 1, [cx + i * 3, base - 6, cx + i * 3 + sway * 0.5, base + (i % 2 ? 0 : -3)]);
-      // Arms raised while it gathers its scream.
-      const lift = windup ? -8 - Math.min(4, e.stateFrame / 6) : 3;
-      for (const i of [-1, 1]) line(ctx, '#a39684', 1.2, [cx + i * 3 + sway, top + 10, cx + i * 8, top + 13, cx + i * 9, top + 12 + lift]);
+      // Roots trailing beneath.
+      for (let i = -2; i <= 2; i++) {
+        const sway = Math.sin(frame / 18 + i * 1.3) * 2.5;
+        const len = 12 + (i % 2 === 0 ? 5 : 0);
+        line(ctx, INK, 2.4, [hx + i * 2, hy + 4, hx + i * 3 + sway, hy + 4 + len * 0.6, hx + i * 2.5 - sway, hy + 4 + len]);
+        line(ctx, skin(i % 2 ? '#5a3a8c' : '#7c2433'), 1, [hx + i * 2, hy + 4, hx + i * 3 + sway, hy + 4 + len * 0.6, hx + i * 2.5 - sway, hy + 4 + len]);
+      }
     }
-    // Mask.
-    const mx = cx + sway + f * 1;
-    const my = top + 5;
+    for (let i = 0; i < petals; i++) {
+      const a = spin + (i / petals) * Math.PI * 2;
+      const r = 9 * open + Math.sin(frame / 12 + i) * 0.8;
+      const px0 = hx + Math.cos(a) * r;
+      const py0 = hy + Math.sin(a) * r * 0.85;
+      if (!gold) {
+        line(ctx, INK, 6, [hx, hy, px0, py0]);
+        line(ctx, skin(i % 2 ? '#7c2433' : '#5a3a8c'), 4, [hx, hy, px0, py0]);
+        line(ctx, skin(i % 2 ? '#a84050' : '#a06ad8'), 1.5, [hx + Math.cos(a) * 3, hy + Math.sin(a) * 3, px0, py0]);
+      }
+      eye(px0, py0, 1.6);
+    }
     if (!gold) {
-      disc(ctx, INK, mx, my, 6);
-      ctx.fillStyle = hurt ? '#f0ead2' : BONE.m;
-      ctx.beginPath();
-      ctx.ellipse(mx, my, 4.5, 5.5, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = BONE.l;
-      ctx.beginPath();
-      ctx.ellipse(mx - f, my - 1, 3, 3.5, 0, 0, Math.PI * 2);
-      ctx.fill();
-      disc(ctx, INK, mx - 2 + f, my - 2, 0.9);
-      disc(ctx, INK, mx + 2 + f, my - 2, 0.9);
-      const r = windup ? 1.6 + Math.min(2.6, e.stateFrame / 9) : 1.4;
-      disc(ctx, windup ? '#a06ad8' : INK, mx + f, my + 2, r);
-      if (windup) disc(ctx, '#f0ead2', mx + f, my + 2, r * 0.4);
-    } else {
-      ctx.strokeStyle = GOLDS.m;
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.ellipse(mx, my, 5, 6, 0, 0, Math.PI * 2);
-      ctx.stroke();
+      disc(ctx, INK, hx, hy, 6);
+      disc(ctx, skin('#4f1622'), hx, hy, 5);
     }
+    // The great eye at the heart gathers the scream.
+    const r = windup ? 3.4 + Math.min(1.6, e.stateFrame / 14) : 3.4;
+    if (!gold) disc(ctx, INK, hx, hy, r + 1);
+    disc(ctx, gold ? GOLDS.m : W, hx, hy, r);
+    disc(ctx, gold ? GOLDS.d : windup ? '#a06ad8' : '#5a3a8c', hx + f * 1.2, hy, r * 0.6);
+    disc(ctx, INK, hx + f * 1.5, hy, r * 0.28);
   } else {
     // The creature that falls from the sky.
     const flap = Math.sin(frame / 3) * 4;
@@ -536,7 +569,8 @@ export function drawEnemy(ctx: Ctx, e: Enemy, ai: string, frame: number, pass: P
     ctx.beginPath();
     ctx.ellipse(cx, e.y + e.h / 2, e.w / 2, e.h / 2, 0, 0, Math.PI * 2);
     ctx.fill();
-    for (let i = -2; i <= 2; i++) line(ctx, BONE.m, 1, [cx + i * 4, e.y + 3, cx + i * 4.5, e.y + e.h - 3]);
+    for (const i of [-2, 0, 2]) eye(cx + i * 3.5, e.y + e.h / 2 - 1 + Math.abs(i), i === 0 ? 2.4 : 1.5);
+    for (const i of [-1, 1]) line(ctx, BONE.m, 1.4, [cx + i * 5, e.y + e.h - 2, cx + i * 7, e.y + e.h + 5]);
   }
 }
 
