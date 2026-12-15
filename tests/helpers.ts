@@ -14,7 +14,7 @@ export function calm(cfg: GameConfig): GameConfig {
 /** A quiet world: no scripted carcass, no enemies, no respawn. */
 export function quietWorld(seed = 1, tweak?: (cfg: GameConfig) => void): World {
   const cfg = calm(defaultConfig());
-  cfg.room.enemies = [];
+  for (const room of Object.values(cfg.level.rooms)) room.enemies = [];
   cfg.tuning.room.carcassFallSeconds = 1e9;
   cfg.tuning.room.respawnSeconds = 0;
   tweak?.(cfg);

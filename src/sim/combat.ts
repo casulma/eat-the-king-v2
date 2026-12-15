@@ -25,7 +25,7 @@ function killEnemy(world: World, e: Enemy): void {
   const isFighter = !getEnemyDef(world.cfg, e.type).guaranteed?.length;
   if (isFighter && !world.firstKillDone) {
     world.firstKillDone = true;
-    const promised = world.cfg.room.firstKillDrop;
+    const promised = world.room.firstKillDrop;
     if (world.cfg.tuning.drops.firstKillGivesRoomDrop && promised) {
       loot = [{ element: promised, golden: loot[0]?.element === promised && loot[0].golden }];
     }
@@ -157,7 +157,7 @@ export function spawnProjectile(
 }
 
 export function updateProjectiles(world: World): void {
-  const solids = world.cfg.room.solids;
+  const solids = world.room.solids;
   const p = world.player;
   const kept = [];
   for (const proj of world.projectiles) {
@@ -275,7 +275,7 @@ export function updateCorpses(world: World): void {
     if (c.grounded) continue;
     c.vy = Math.min(c.vy + gr.fall * DT, gr.maxFall);
     const mover = { x: c.x, y: c.y, w: c.w, h: c.h, vx: 0, vy: c.vy, grounded: false };
-    moveAndCollide(mover, world.cfg.room.solids, DT);
+    moveAndCollide(mover, world.room.solids, DT);
     c.y = mover.y;
     c.vy = mover.vy;
     c.grounded = mover.grounded;

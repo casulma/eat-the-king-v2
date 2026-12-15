@@ -2,8 +2,8 @@ import tuning from '../data/tuning.json';
 import attacks from '../data/attacks.json';
 import enemies from '../data/enemies.json';
 import grafts from '../data/grafts.json';
-import room from '../data/room.json';
-import type { AttackDef, AttackEntry, EnemyDef, GameConfig, GraftTable, RoomDef } from './types';
+import level from '../data/level.json';
+import type { AttackDef, AttackEntry, EnemyDef, GameConfig, GraftTable, LevelDef, RoomDef } from './types';
 
 /** A fresh, mutable copy of the default configuration. */
 export function defaultConfig(): GameConfig {
@@ -12,7 +12,7 @@ export function defaultConfig(): GameConfig {
     attacks: attacks as Record<string, AttackEntry>,
     enemies: enemies as Record<string, EnemyDef>,
     grafts: grafts as unknown as GraftTable,
-    room: room as RoomDef,
+    level: level as LevelDef,
   });
 }
 
@@ -29,4 +29,10 @@ export function getEnemyDef(cfg: GameConfig, type: string): EnemyDef {
   const def = cfg.enemies[type];
   if (!def) throw new Error(`Unknown enemy: ${type}`);
   return def;
+}
+
+export function getRoom(cfg: GameConfig, id: string): RoomDef {
+  const room = cfg.level.rooms[id];
+  if (!room) throw new Error(`Unknown room: ${id}`);
+  return room;
 }

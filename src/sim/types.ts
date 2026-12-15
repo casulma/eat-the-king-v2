@@ -157,25 +157,57 @@ export interface GraftTable {
   elements: Record<ElementId, { name: string; cells: Record<Slot, GraftCell> }>;
 }
 
+export const DOORS = ['entry', 'exit', 'branch'] as const;
+export type DoorId = (typeof DOORS)[number];
+
 export interface RoomDef {
+  name: string;
   width: number;
   height: number;
   solids: Rect[];
   playerSpawn: Vec;
-  carcass: Vec;
+  /** Where the scripted first creature falls, in the room that has one. */
+  carcass?: Vec;
   /** Element given by the first fighter killed (see tuning.drops.firstKillGivesRoomDrop). */
-  firstKillDrop: string;
+  firstKillDrop?: string;
+  /** A new wave falls after the room is emptied (see tuning.room.respawnSeconds). */
+  respawns?: boolean;
   vats: Vec[];
   enemies: { type: string; x: number; golden: boolean }[];
+  /** Passages to other rooms: x of the centre, y of the floor under it. */
+  doors: Partial<Record<DoorId, Vec>>;
 }
 
-/** The single configuration resource. Everything in it can be edited live. */
+/** A level: hand-made rooms, and the rules the seed follows to chain them. */
+export interface LevelDef {
+  name: string;
+  plan: { start: string; combat: string[]; combatCount: number; vat: string; bossSealed: boolean };
+  rooms: Record<string, RoomDef>;
+}
+
+export interface DoorLink {
+  /** Index of the node behind the door, or -1 when nothing is built there yet. */
+  to: number;
+  /** Door of the target room the player arrives at. */
+  door: DoorId;
+  sealed: boolean;
+}
+
+/** One room of the current run, with what was left in it. */
+export interface LevelNode {
+  room: string;
+  links: Partial<Record<DoorId, DoorLink>>;
+  visited: boolean;
+  enemies: Enemy[];
+  corpses: Corpse[];
+}
+
 export interface GameConfig {
   tuning: Tuning;
   attacks: Record<string, AttackEntry>;
   enemies: Record<string, EnemyDef>;
   grafts: GraftTable;
-  room: RoomDef;
+  level: LevelDef;
 }
 
 export interface BodyProfile {
@@ -300,10 +332,16 @@ export type GameEvent =
   | { type: 'windup'; x: number; y: number }
   | { type: 'eat'; x: number; y: number; loot: Graft[] }
   | { type: 'graft'; slot: Slot; graft: Graft; random: boolean; rejected: boolean }
-  | { type: 'vatOpen' };
+  | { type: 'vatOpen' }
+  | { type: 'room'; name: string; first: boolean }
+  | { type: 'doorRefused'; reason: 'sealed' | 'combat' };
 
 export interface World {
   cfg: GameConfig;
+  /** The room the player is in, and the rooms of this run. */
+  room: RoomDef;
+  nodes: LevelNode[];
+  node: number;
   seed: number;
   rngState: number;
   frame: number;

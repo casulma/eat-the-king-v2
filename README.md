@@ -31,7 +31,7 @@ Puis ouvrir http://localhost:5173.
 | Attaque (bras ; sans greffe : se jeter) | J | X |
 | Spécial (mâchoire) | K | Y |
 | Esquive | L ou Maj | B ou RB |
-| Cuve | E ou ↑ | ↑ |
+| Cuve, passage vers une autre salle | E ou ↑ | ↑ |
 | Recommencer la salle | R | — |
 | Overlay de debug / panneau de réglages | F1 / F2 | — |
 | Pause / image suivante | P / O | — |

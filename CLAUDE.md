@@ -31,12 +31,13 @@ npm run check      # lint + typecheck + tests + build : doit être vert avant de
 ## Architecture
 
 ```
-src/data/   JSON : tuning, attacks, enemies, grafts, room. Tout réglage vit ici.
+src/data/   JSON : tuning, attacks, enemies, grafts, level (salles et plan du niveau). Tout réglage vit ici.
 src/sim/    Simulation pure et déterministe. AUCUN accès DOM, canvas, horloge ou Math.random.
 src/game/   Navigateur : boucle à pas fixe, entrées, rendu pixelisé (palette, sprites, décor),
             HUD, menu de cuve, cinématique d'ouverture, debug.
 tests/      Tests Vitest de src/sim.
-docs/       DESIGN.md (référence), IDEAS.md (idées hors périmètre), ART_PIPELINE.md.
+docs/       DESIGN.md (référence), WORLD_1.md (monde 1, étapes), IDEAS.md (idées hors périmètre),
+            ART_PIPELINE.md.
 ```
 
 Règles d'architecture, non négociables :

@@ -222,7 +222,7 @@ describe('floaters', () => {
     const w = quietWorld();
     const e = spawnEnemy(w, 'crieur', w.player.x + 150, 150, false);
     run(w, 90);
-    const floor = w.cfg.room.solids[0]!.y;
+    const floor = w.room.solids[0]!.y;
     expect(floor - (e.y + e.h)).toBeGreaterThan(6);
     expect(floor - (e.y + e.h)).toBeLessThan(20);
     expect(e.state).not.toBe('fall');

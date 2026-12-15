@@ -7,7 +7,7 @@ import { Fx } from './fx';
 import { Input } from './input';
 import { INTRO_END } from './intro';
 import { VatMenu } from './menu';
-import { Renderer, UI_W, VIEW_H, VIEW_W } from './render';
+import { Renderer, UI_H, UI_W, VIEW_H, VIEW_W } from './render';
 import { Ui } from './ui';
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;
@@ -61,6 +61,11 @@ function step(): void {
   if (wasVat) menu.update(world, menuInput);
   stepWorld(world, game);
   if (!wasVat && world.mode === 'vat') menu.open();
+  if (world.events.some((e) => e.type === 'room')) {
+    renderer.updateCamera(world, true);
+    renderer.fade = 16;
+  }
+  if (renderer.fade > 0) renderer.fade--;
   fx.step(world, elementName);
   if (world.mode === 'dead' && world.deadFrames >= cfg.tuning.room.restartSeconds * 60) restart(seed + 1);
 }
@@ -138,6 +143,7 @@ function frame(now: number): void {
   const grafting = world.mode === 'vat' && menu.anim !== null;
   if (!grafting) ui.hud(world, fx, renderer);
   if (world.mode === 'vat') ui.vatMenu(world, menu);
+  if (renderer.fade > 0) ui.box({ x: 0, y: 0, w: UI_W, h: UI_H }, `rgba(5,4,6,${renderer.fade / 16})`, null);
   if (showDebug) ui.debug(world, renderer, fps, stepsPerSecond);
   if (paused) ui.text('PAUSE (P)   O : image suivante', UI_W / 2, 4, '#9dff9d', 6, 'center');
   requestAnimationFrame(frame);

@@ -124,7 +124,7 @@ export function createDebugPanel(cfg: GameConfig, actions: DebugActions): GUI {
     )
     .name('réinitialiser les réglages');
 
-  for (const section of ['tuning', 'attacks', 'enemies', 'grafts', 'room'] as const) {
+  for (const section of ['tuning', 'attacks', 'enemies', 'grafts', 'level'] as const) {
     const folder = gui.addFolder(section);
     folder.close();
     addFolder(folder, cfg[section] as unknown as Node, onChange);

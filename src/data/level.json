@@ -1,0 +1,438 @@
+{
+  "name": "Le Charnier",
+  "plan": {
+    "start": "pit",
+    "combat": [
+      "gallery",
+      "ossuary",
+      "roots",
+      "sump"
+    ],
+    "combatCount": 3,
+    "vat": "vat_room",
+    "bossSealed": true
+  },
+  "rooms": {
+    "pit": {
+      "width": 960,
+      "height": 270,
+      "solids": [
+        {
+          "x": 0,
+          "y": 230,
+          "w": 960,
+          "h": 40
+        },
+        {
+          "x": -16,
+          "y": -200,
+          "w": 16,
+          "h": 470
+        },
+        {
+          "x": 960,
+          "y": -200,
+          "w": 16,
+          "h": 470
+        },
+        {
+          "x": 400,
+          "y": 188,
+          "w": 64,
+          "h": 8
+        },
+        {
+          "x": 510,
+          "y": 150,
+          "w": 64,
+          "h": 8
+        },
+        {
+          "x": 700,
+          "y": 190,
+          "w": 80,
+          "h": 8
+        }
+      ],
+      "playerSpawn": {
+        "x": 90,
+        "y": 200
+      },
+      "carcass": {
+        "x": 190,
+        "y": -40
+      },
+      "firstKillDrop": "eyes",
+      "vats": [
+        {
+          "x": 300,
+          "y": 230
+        }
+      ],
+      "enemies": [
+        {
+          "type": "rampant",
+          "x": 620,
+          "golden": true
+        },
+        {
+          "type": "crieur",
+          "x": 840,
+          "golden": false
+        }
+      ],
+      "name": "La Fosse",
+      "doors": {
+        "exit": {
+          "x": 925,
+          "y": 230
+        }
+      },
+      "respawns": true
+    },
+    "gallery": {
+      "name": "La Galerie des côtes",
+      "width": 640,
+      "height": 270,
+      "solids": [
+        {
+          "x": 0,
+          "y": 230,
+          "w": 640,
+          "h": 40
+        },
+        {
+          "x": -16,
+          "y": -200,
+          "w": 16,
+          "h": 470
+        },
+        {
+          "x": 640,
+          "y": -200,
+          "w": 16,
+          "h": 470
+        },
+        {
+          "x": 200,
+          "y": 190,
+          "w": 70,
+          "h": 8
+        },
+        {
+          "x": 330,
+          "y": 152,
+          "w": 70,
+          "h": 8
+        },
+        {
+          "x": 460,
+          "y": 190,
+          "w": 70,
+          "h": 8
+        }
+      ],
+      "playerSpawn": {
+        "x": 40,
+        "y": 200
+      },
+      "vats": [],
+      "enemies": [
+        {
+          "type": "rampant",
+          "x": 400,
+          "golden": false
+        },
+        {
+          "type": "crieur",
+          "x": 540,
+          "golden": false
+        }
+      ],
+      "doors": {
+        "entry": {
+          "x": 36,
+          "y": 230
+        },
+        "branch": {
+          "x": 300,
+          "y": 230
+        },
+        "exit": {
+          "x": 604,
+          "y": 230
+        }
+      }
+    },
+    "ossuary": {
+      "name": "L'Ossuaire",
+      "width": 800,
+      "height": 270,
+      "solids": [
+        {
+          "x": 0,
+          "y": 230,
+          "w": 800,
+          "h": 40
+        },
+        {
+          "x": -16,
+          "y": -200,
+          "w": 16,
+          "h": 470
+        },
+        {
+          "x": 800,
+          "y": -200,
+          "w": 16,
+          "h": 470
+        },
+        {
+          "x": 180,
+          "y": 192,
+          "w": 60,
+          "h": 8
+        },
+        {
+          "x": 280,
+          "y": 156,
+          "w": 60,
+          "h": 8
+        },
+        {
+          "x": 520,
+          "y": 180,
+          "w": 90,
+          "h": 8
+        }
+      ],
+      "playerSpawn": {
+        "x": 40,
+        "y": 200
+      },
+      "vats": [],
+      "enemies": [
+        {
+          "type": "rampant",
+          "x": 360,
+          "golden": false
+        },
+        {
+          "type": "rampant",
+          "x": 600,
+          "golden": false
+        },
+        {
+          "type": "crieur",
+          "x": 480,
+          "golden": false
+        }
+      ],
+      "doors": {
+        "entry": {
+          "x": 36,
+          "y": 230
+        },
+        "branch": {
+          "x": 420,
+          "y": 230
+        },
+        "exit": {
+          "x": 764,
+          "y": 230
+        }
+      }
+    },
+    "roots": {
+      "name": "Les Racines buveuses",
+      "width": 720,
+      "height": 270,
+      "solids": [
+        {
+          "x": 0,
+          "y": 230,
+          "w": 720,
+          "h": 40
+        },
+        {
+          "x": -16,
+          "y": -200,
+          "w": 16,
+          "h": 470
+        },
+        {
+          "x": 720,
+          "y": -200,
+          "w": 16,
+          "h": 470
+        },
+        {
+          "x": 150,
+          "y": 170,
+          "w": 50,
+          "h": 8
+        },
+        {
+          "x": 330,
+          "y": 190,
+          "w": 80,
+          "h": 8
+        },
+        {
+          "x": 540,
+          "y": 160,
+          "w": 60,
+          "h": 8
+        }
+      ],
+      "playerSpawn": {
+        "x": 40,
+        "y": 200
+      },
+      "vats": [],
+      "enemies": [
+        {
+          "type": "crieur",
+          "x": 300,
+          "golden": false
+        },
+        {
+          "type": "crieur",
+          "x": 560,
+          "golden": false
+        },
+        {
+          "type": "rampant",
+          "x": 450,
+          "golden": false
+        }
+      ],
+      "doors": {
+        "entry": {
+          "x": 36,
+          "y": 230
+        },
+        "branch": {
+          "x": 250,
+          "y": 230
+        },
+        "exit": {
+          "x": 684,
+          "y": 230
+        }
+      }
+    },
+    "sump": {
+      "name": "Le Puisard",
+      "width": 560,
+      "height": 270,
+      "solids": [
+        {
+          "x": 0,
+          "y": 230,
+          "w": 560,
+          "h": 40
+        },
+        {
+          "x": -16,
+          "y": -200,
+          "w": 16,
+          "h": 470
+        },
+        {
+          "x": 560,
+          "y": -200,
+          "w": 16,
+          "h": 470
+        },
+        {
+          "x": 230,
+          "y": 186,
+          "w": 100,
+          "h": 8
+        }
+      ],
+      "playerSpawn": {
+        "x": 40,
+        "y": 200
+      },
+      "vats": [],
+      "enemies": [
+        {
+          "type": "rampant",
+          "x": 330,
+          "golden": false
+        },
+        {
+          "type": "rampant",
+          "x": 470,
+          "golden": false
+        }
+      ],
+      "doors": {
+        "entry": {
+          "x": 36,
+          "y": 230
+        },
+        "branch": {
+          "x": 180,
+          "y": 230
+        },
+        "exit": {
+          "x": 524,
+          "y": 230
+        }
+      }
+    },
+    "vat_room": {
+      "name": "La Salle des cuves",
+      "width": 400,
+      "height": 270,
+      "solids": [
+        {
+          "x": 0,
+          "y": 230,
+          "w": 400,
+          "h": 40
+        },
+        {
+          "x": -16,
+          "y": -200,
+          "w": 16,
+          "h": 470
+        },
+        {
+          "x": 400,
+          "y": -200,
+          "w": 16,
+          "h": 470
+        }
+      ],
+      "playerSpawn": {
+        "x": 40,
+        "y": 200
+      },
+      "vats": [
+        {
+          "x": 150,
+          "y": 230
+        },
+        {
+          "x": 250,
+          "y": 230
+        }
+      ],
+      "enemies": [],
+      "doors": {
+        "entry": {
+          "x": 36,
+          "y": 230
+        },
+        "exit": {
+          "x": 364,
+          "y": 230
+        }
+      }
+    }
+  }
+}

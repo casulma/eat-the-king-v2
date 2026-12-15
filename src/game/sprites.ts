@@ -893,3 +893,57 @@ export function drawVat(ctx: Ctx, x: number, floor: number, frame: number): void
     ctx.fillRect(x + i, top - 1, 2, 2);
   }
 }
+
+/** A passage: an arch of ribs around a black gullet. Sealed ones are sewn shut with living flesh. */
+export function drawDoor(ctx: Ctx, x: number, floor: number, big: boolean, sealed: boolean, frame: number): void {
+  const w = big ? 15 : 11;
+  const h = big ? 42 : 32;
+  const top = floor - h;
+  ctx.fillStyle = INK;
+  ctx.beginPath();
+  ctx.moveTo(x - w - 3, floor);
+  ctx.lineTo(x - w - 3, top + w);
+  ctx.quadraticCurveTo(x, top - w - 2, x + w + 3, top + w);
+  ctx.lineTo(x + w + 3, floor);
+  ctx.fill();
+  const gullet = ctx.createLinearGradient(0, top, 0, floor);
+  gullet.addColorStop(0, sealed ? '#4f1622' : '#050406');
+  gullet.addColorStop(1, sealed ? '#7c2433' : '#16111a');
+  ctx.fillStyle = gullet;
+  ctx.beginPath();
+  ctx.moveTo(x - w + 2, floor);
+  ctx.lineTo(x - w + 2, top + w);
+  ctx.quadraticCurveTo(x, top - w + 6, x + w - 2, top + w);
+  ctx.lineTo(x + w - 2, floor);
+  ctx.fill();
+  // Ribs bent into an arch.
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 3; i++) {
+      const y = floor - 4 - i * (h / 3.2);
+      ctx.strokeStyle = i % 2 ? BONE.m : BONE.l;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(x + side * (w + 4), y);
+      ctx.quadraticCurveTo(x + side * (w + 1), y - h / 5, x + side * (w - 3 - i * 2), y - h / 3.4);
+      ctx.stroke();
+    }
+  }
+  if (big) {
+    for (let i = -2; i <= 2; i++) poly(ctx, BONE.l, [x + i * 5 - 2, top + 3 + Math.abs(i) * 2.5, x + i * 5 + 2, top + 3 + Math.abs(i) * 2.5, x + i * 5, top + 10 + Math.abs(i) * 2.5]);
+  }
+  if (sealed) {
+    const pulse = Math.sin(frame / 34) * 0.8;
+    for (let i = 0; i < 4; i++) {
+      const y = top + w + 2 + i * ((h - w) / 4.4);
+      line(ctx, '#2a0d14', 1.2, [x - w + 3, y, x - 2, y + 2 + pulse, x + w - 3, y]);
+      line(ctx, BONE.m, 1, [x - 3, y - 2, x + 3, y + 5]);
+    }
+  } else {
+    // A breath of cold air comes down the gullet.
+    for (let i = 0; i < 3; i++) {
+      const k = ((frame * 0.4 + i * 13) % 30) / 30;
+      ctx.fillStyle = `rgba(210,199,168,${0.5 * (1 - k)})`;
+      ctx.fillRect(Math.round(x - 5 + i * 5 + Math.sin(frame / 20 + i) * 2), Math.round(top + 8 + k * (h - 12)), 1, 2);
+    }
+  }
+}

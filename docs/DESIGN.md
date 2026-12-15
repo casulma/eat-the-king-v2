@@ -160,6 +160,17 @@ mangé. Constantes dans `tuning.json` § `drops` :
 - Si le joueur tue le Roi, il le mange et devient Roi. À la run suivante, le Roi est le glob de la
   run précédente : mêmes greffes, plus gros, plus fort, plus sombre.
 
+### Niveau : salles et passages (implémenté, monde 1 étape 1)
+
+- Les salles sont dessinées à la main dans `src/data/level.json` (`rooms`). Le `plan` dit comment
+  la graine les enchaîne : la Fosse, puis `combatCount` salles de combat tirées dans `combat`, avec
+  la salle des cuves glissée parmi elles, jamais juste après la Fosse.
+- Chaque salle déclare ses passages (`entry`, `exit`, `branch`). On les franchit avec la touche
+  d'interaction. Une salle quittée garde ses ennemis et ses cadavres tels quels.
+- La porte du boss est une branche de la première salle après la Fosse. Elle est scellée tant que
+  le boss n'existe pas (`plan.bossSealed`).
+- Mourir relance une run : nouvelle graine, nouveau tirage, corps nu.
+
 ## 4. Combat et sensations
 
 Attendus du brief, et où ils vivent :
@@ -287,6 +298,8 @@ Toutes en configuration, toutes à valider :
 | Ennemi doré | PV, dégâts et vitesse multipliés | `tuning.golden.*` |
 | Cinématique d'ouverture | jouée une fois au lancement, pas après une mort ; passable | `tuning.intro.enabled`, `?nointro` |
 | Croissance du corps | stature = somme des greffes saines, vigoureuses, dorées | `tuning.stature.*` |
+| Passages pendant un combat | ouverts : on peut fuir | `tuning.level.doorsLockedInCombat` |
+| Vagues qui retombent | seulement dans la Fosse, en attendant l'horloge | `respawns` de chaque salle |
 | Écholocalisation | onde périodique émise par le glob ; les chocs en émettent aussi | `tuning.echo.*` |
 
 ## 9. Questions ouvertes

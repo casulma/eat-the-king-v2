@@ -92,7 +92,7 @@ describe('legs', () => {
   it('allows a jump shortly after leaving a ledge (coyote time)', () => {
     const w = quietWorld();
     setBody(w, { legs: 'legs' });
-    const platform = w.cfg.room.solids[3]!;
+    const platform = w.room.solids[3]!;
     w.player.x = platform.x + platform.w - w.player.w - 1;
     w.player.y = platform.y - w.player.h;
     run(w, 2);

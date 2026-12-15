@@ -131,6 +131,13 @@ export class Fx {
       case 'attack':
         if (e.by === 'enemy') pulse(e.x, e.y, 1);
         break;
+      case 'room':
+        this.particles = [];
+        this.toast(e.name);
+        break;
+      case 'doorRefused':
+        this.toast(e.reason === 'sealed' ? 'Scellé. Quelque chose trie, derrière.' : 'Pas tant qu’ils vivent.');
+        break;
       case 'eat':
         this.burst(e.x, e.y, 10, '#6f8f3a', 90);
         if (e.loot.length === 0) this.toast('Mangé. Rien à en tirer.');
@@ -148,10 +155,10 @@ export class Fx {
     this.toasts = this.toasts.filter((t) => t.life > 0);
     if (world.mode === 'vat' || world.hitstop > 0) return;
 
-    const source = JSON.stringify(world.cfg.room.solids);
+    const source = JSON.stringify(world.room.solids);
     if (source !== this.chunkSource) {
       this.chunkSource = source;
-      this.chunks = buildChunks(world.cfg.room.solids);
+      this.chunks = buildChunks(world.room.solids);
     }
 
     const echo = world.cfg.tuning.echo;
@@ -171,7 +178,7 @@ export class Fx {
     const targets: { key: string; x: number; y: number }[] = this.chunks.map((c) => ({ key: c.key, x: c.cx, y: c.cy }));
     for (const e of world.enemies) targets.push({ key: `e${e.id}`, x: e.x + e.w / 2, y: e.y + e.h / 2 });
     for (const c of world.corpses) targets.push({ key: `e${c.id}`, x: c.x + c.w / 2, y: c.y + c.h / 2 });
-    world.cfg.room.vats.forEach((v, i) => targets.push({ key: `v${i}`, x: v.x, y: v.y - 14 }));
+    world.room.vats.forEach((v, i) => targets.push({ key: `v${i}`, x: v.x, y: v.y - 14 }));
 
     const grow = echo.speed * DT;
     for (const pulse of this.pulses) {

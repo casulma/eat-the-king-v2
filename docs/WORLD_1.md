@@ -1,6 +1,7 @@
-# Monde 1 — Le Charnier (proposition, à valider)
+# Monde 1 — Le Charnier
 
-Rien ici n'est codé. Ce document sert à décider avant de construire.
+Proposition validée par Lucas. Avancement : étape 1 livrée (salles, passages, tirage par graine) ;
+les étapes 2 à 5 ne sont pas codées.
 
 ## Idée
 
@@ -68,7 +69,9 @@ elle. Son corps est fait de greffes, comme le vôtre.
 
 Chaque étape est une livraison jouable, avec arrêt pour que tu joues.
 
-1. Plusieurs salles, portes, assemblage par graine, mort = retour à la fosse.
+1. Plusieurs salles, portes, assemblage par graine, mort = retour à la fosse. **Livré.** Écarts :
+   toutes les sorties sont au niveau du sol (un corps sans vrai saut ne doit pas rester bloqué),
+   et la salle dorée arrive à l'étape 3.
 2. Brûlure, glande (six cases), Bouilleur.
 3. Porte-coque et Vermine, salle dorée.
 4. Horloge et cloche.

@@ -1,5 +1,6 @@
 import { centerOf, emit, resolveEnemyHits, resolvePlayerHits, updateCorpses, updateProjectiles } from './combat';
-import { getEnemyDef } from './config';
+import { getEnemyDef, getRoom } from './config';
+import { createLevel, useDoor } from './level';
 import { spawnEnemy, updateEnemies } from './enemies';
 import { overlaps } from './physics';
 import { createPlayer, updatePlayer } from './player';
@@ -8,15 +9,19 @@ import type { GameConfig, InputFrame, World } from './types';
 import { nearbyVat } from './vat';
 
 export function createWorld(cfg: GameConfig, seed: number): World {
+  const start = getRoom(cfg, cfg.level.plan.start);
   const world: World = {
     cfg,
+    room: start,
+    nodes: [],
+    node: 0,
     seed,
     rngState: seed | 0,
     frame: 0,
     hitstop: 0,
     mode: 'play',
     deadFrames: 0,
-    player: createPlayer(cfg),
+    player: createPlayer(cfg, start.playerSpawn),
     enemies: [],
     corpses: [],
     projectiles: [],
@@ -27,17 +32,18 @@ export function createWorld(cfg: GameConfig, seed: number): World {
     respawnTimer: 0,
     prevInput: { ...NO_INPUT },
   };
+  createLevel(world);
   spawnWave(world, false);
   return world;
 }
 
 /** Spawns the room's enemies, on the ground or falling from the sky. */
 export function spawnWave(world: World, fromSky: boolean): void {
-  for (const spec of world.cfg.room.enemies) {
+  for (const spec of world.room.enemies) {
     const def = getEnemyDef(world.cfg, spec.type);
     // Stand on (or float above) the lowest ground under the spawn point.
     let ground = 0;
-    for (const s of world.cfg.room.solids) {
+    for (const s of world.room.solids) {
       if (spec.x >= s.x && spec.x <= s.x + s.w) ground = Math.max(ground, s.y);
     }
     const y = ground - def.h - (def.hover ?? 0) - 1;
@@ -57,12 +63,13 @@ function updateBuffers(world: World, input: InputFrame, frozen: boolean): void {
 
 function updateRoomScript(world: World): void {
   const t = world.cfg.tuning.room;
-  if (!world.carcassSpawned && world.frame >= t.carcassFallSeconds * 60) {
+  const carcass = world.room.carcass;
+  if (carcass && !world.carcassSpawned && world.frame >= t.carcassFallSeconds * 60) {
     world.carcassSpawned = true;
-    spawnEnemy(world, 'carcass', world.cfg.room.carcass.x, world.cfg.room.carcass.y, false);
+    spawnEnemy(world, 'carcass', carcass.x, carcass.y, false);
   }
   const fighters = world.enemies.some((e) => e.type !== 'carcass');
-  if (fighters || t.respawnSeconds <= 0) {
+  if (fighters || t.respawnSeconds <= 0 || !world.room.respawns) {
     world.respawnTimer = 0;
   } else if (++world.respawnTimer >= t.respawnSeconds * 60) {
     world.respawnTimer = 0;
@@ -118,5 +125,7 @@ export function stepWorld(world: World, input: InputFrame): void {
     world.mode = 'vat';
     p.vx = 0;
     emit(world, { type: 'vatOpen' });
+  } else if (world.mode === 'play' && interactPressed && p.state === 'free' && p.grounded) {
+    useDoor(world, (w) => spawnWave(w, false));
   }
 }

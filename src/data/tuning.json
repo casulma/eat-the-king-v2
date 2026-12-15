@@ -104,5 +104,9 @@
   },
   "intro": {
     "enabled": true
+  },
+  "level": {
+    "doorRange": 14,
+    "doorsLockedInCombat": false
   }
 }

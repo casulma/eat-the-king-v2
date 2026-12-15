@@ -123,8 +123,8 @@ function updateEnemy(world: World, e: Enemy): void {
   if (def.hover) {
     // Floaters hold a height above whatever ground lies beneath them.
     const cx = e.x + e.w / 2;
-    let ground = world.cfg.room.height;
-    for (const s of world.cfg.room.solids) {
+    let ground = world.room.height;
+    for (const s of world.room.solids) {
       if (cx >= s.x && cx <= s.x + s.w && s.y >= e.y + e.h - 6) ground = Math.min(ground, s.y);
     }
     hoverTarget = ground - e.h - def.hover;
@@ -133,7 +133,7 @@ function updateEnemy(world: World, e: Enemy): void {
   } else {
     e.vy = Math.min(e.vy + t.gravity.fall * DT, t.gravity.maxFall);
   }
-  const landing = moveAndCollide(e, world.cfg.room.solids, DT);
+  const landing = moveAndCollide(e, world.room.solids, DT);
   if (hoverTarget !== null) e.grounded = Math.abs(e.y - hoverTarget) < 4;
   if (e.state === 'fall' && e.grounded) {
     emit(world, { type: 'impact', x: e.x + e.w / 2, y: e.y + e.h });

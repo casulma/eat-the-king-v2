@@ -10,7 +10,7 @@ export function nearbyVat(world: World): number {
   const range = world.cfg.tuning.vat.interactRange;
   const cx = p.x + p.w / 2;
   const feet = p.y + p.h;
-  return world.cfg.room.vats.findIndex((v) => Math.abs(v.x - cx) <= range && Math.abs(v.y - feet) <= 24);
+  return world.room.vats.findIndex((v) => Math.abs(v.x - cx) <= range && Math.abs(v.y - feet) <= 24);
 }
 
 export function closeVat(world: World): void {

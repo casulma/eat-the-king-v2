@@ -2,14 +2,14 @@ import { addHitstop, centerOf, emit, spawnProjectile } from './combat';
 import { getAttack } from './config';
 import { emptyBody, resolveProfile, scaleAttack } from './grafts';
 import { approach, moveAndCollide, DT } from './physics';
-import type { Button, GameConfig, InputFrame, Player, World } from './types';
+import type { Button, GameConfig, InputFrame, Player, Vec, World } from './types';
 
-export function createPlayer(cfg: GameConfig): Player {
+export function createPlayer(cfg: GameConfig, spawn: Vec): Player {
   const t = cfg.tuning.player;
   const body = emptyBody();
   return {
-    x: cfg.room.playerSpawn.x,
-    y: cfg.room.playerSpawn.y,
+    x: spawn.x,
+    y: spawn.y,
     w: t.width,
     h: t.height,
     vx: 0,
@@ -167,7 +167,7 @@ export function updatePlayer(world: World, input: InputFrame): void {
   if (p.state === 'dead') {
     p.vy = Math.min(p.vy + t.gravity.fall * DT, t.gravity.maxFall);
     p.vx = approach(p.vx, 0, t.roll.friction * DT);
-    moveAndCollide(p, world.cfg.room.solids, DT);
+    moveAndCollide(p, world.room.solids, DT);
     return;
   }
 
@@ -273,7 +273,7 @@ export function updatePlayer(world: World, input: InputFrame): void {
   p.vy = Math.min(p.vy + (p.vy < 0 ? t.gravity.rise : t.gravity.fall) * DT, t.gravity.maxFall);
 
   const wasGrounded = p.grounded;
-  const landing = moveAndCollide(p, world.cfg.room.solids, DT);
+  const landing = moveAndCollide(p, world.room.solids, DT);
   if (p.grounded) {
     p.airJumpsUsed = 0;
     if (!wasGrounded && landing > 250) {

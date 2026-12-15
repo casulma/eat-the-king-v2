@@ -4,6 +4,7 @@ import { hitboxRect } from '../sim/physics';
 import { attackPhase } from '../sim/player';
 import { SLOTS } from '../sim/types';
 import type { Rect, World } from '../sim/types';
+import { nearbyDoor } from '../sim/level';
 import { nearbyVat } from '../sim/vat';
 import type { Fx } from './fx';
 import { INTRO_CAPTIONS } from './intro';
@@ -79,6 +80,25 @@ export class Ui {
     this.text('Espace / A : passer', UI_W - 8, UI_H - 12, '#4a4450', 6, 'right');
   }
 
+  /** The rooms of the run, in the order the well gives them. */
+  map(world: World): void {
+    const n = world.nodes.length;
+    const x0 = UI_W - 10 - n * 11;
+    const y = 22;
+    this.text(world.cfg.level.name, UI_W - 8, 8, '#8a8090', 6, 'right');
+    world.nodes.forEach((node, i) => {
+      const x = x0 + i * 11;
+      const here = i === world.node;
+      const vat = node.visited && world.cfg.level.rooms[node.room]?.vats.length;
+      if (i > 0) this.box({ x: x - 4, y: y + 3, w: 4, h: 1 }, '#3f3540', null);
+      this.box({ x, y, w: 7, h: 7 }, here ? PAL.bone : node.visited ? (vat ? PAL.bile : '#574a52') : PAL.void, here ? PAL.white : '#3f3540');
+      if (node.links.branch?.sealed) {
+        this.box({ x: x + 3, y: y + 7, w: 1, h: 4 }, '#3f3540', null);
+        this.box({ x: x + 1, y: y + 11, w: 5, h: 5 }, '#4f1622', PAL.flesh);
+      }
+    });
+  }
+
   hud(world: World, fx: Fx, renderer: Renderer): void {
     const p = world.player;
     this.box({ x: 8, y: 8, w: 102, h: 7 }, PAL.void, PAL.stoneEdge);
@@ -124,8 +144,15 @@ export class Ui {
     }
 
     if (world.mode === 'play') {
-      const vat = world.cfg.room.vats[nearbyVat(world)];
+      const vat = world.room.vats[nearbyVat(world)];
       if (vat) this.text('E  Cuve', (vat.x + renderer.offsetX) * UI_K, (vat.y - 64 + renderer.offsetY) * UI_K, PAL.bile, 8, 'center');
+      const door = vat ? null : nearbyDoor(world);
+      const at = door ? world.room.doors[door.id] : null;
+      if (door && at) {
+        const label = door.link.sealed ? 'Scellé' : door.id === 'entry' ? 'E  Revenir' : 'E  Passage';
+        this.text(label, (at.x + renderer.offsetX) * UI_K, (at.y - 56 + renderer.offsetY) * UI_K, door.link.sealed ? PAL.flesh : PAL.bone, 8, 'center');
+      }
+      this.map(world);
     }
     if (world.mode === 'dead') {
       this.box({ x: 0, y: 0, w: UI_W, h: UI_H }, 'rgba(0,0,0,0.55)', null);
@@ -174,7 +201,7 @@ export class Ui {
     const oy = renderer.offsetY;
     const rect = (r: Rect, color: string): void =>
       this.box({ x: (r.x + ox) * UI_K, y: (r.y + oy) * UI_K, w: r.w * UI_K, h: r.h * UI_K }, null, color);
-    for (const s of world.cfg.room.solids) rect(s, 'rgba(120,120,140,0.5)');
+    for (const s of world.room.solids) rect(s, 'rgba(120,120,140,0.5)');
     const p = world.player;
     rect(p, p.iframes > 0 || (p.state === 'dodge' && p.stateFrame < world.cfg.tuning.dodge.iframes) ? '#4fd0ff' : '#5dff7a');
     const a = p.attack;
@@ -192,7 +219,7 @@ export class Ui {
     }
     for (const c of world.corpses) rect(c, '#b06cff');
     for (const pr of world.projectiles) rect(pr, '#ff40ff');
-    for (const v of world.cfg.room.vats) {
+    for (const v of world.room.vats) {
       const range = world.cfg.tuning.vat.interactRange;
       rect({ x: v.x - range, y: v.y - 24, w: range * 2, h: 24 }, 'rgba(111,143,58,0.6)');
     }

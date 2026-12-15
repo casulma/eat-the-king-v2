@@ -7,7 +7,8 @@ import type { Backdrop } from './backdrop';
 import type { Fx } from './fx';
 import { drawIntro, INTRO_END } from './intro';
 import { quantize } from './palette';
-import { drawCorpse, drawEnemy, drawGlob, drawVat, GLOB_R } from './sprites';
+import { DOORS } from '../sim/types';
+import { drawCorpse, drawDoor, drawEnemy, drawGlob, drawVat, GLOB_R } from './sprites';
 import type { GlobPose } from './sprites';
 
 /** Internal resolution of the game image. */
@@ -113,10 +114,12 @@ export class Renderer {
   shakeX = 0;
   shakeY = 0;
   forceFullVision = false;
+  /** Frames of black left after walking through a passage. */
+  fade = 0;
 
   updateCamera(world: World, snap = false): void {
     const p = world.player;
-    const room = world.cfg.room;
+    const room = world.room;
     const tx = Math.min(Math.max(p.x + p.w / 2 + p.facing * 18 - VIEW_W / 2, 0), room.width - VIEW_W);
     const ty = Math.min(Math.max(p.y + p.h / 2 - VIEW_H * 0.62, 0), room.height - VIEW_H - 14);
     this.cameraX = snap ? tx : this.cameraX + (tx - this.cameraX) * 0.12;
@@ -209,7 +212,7 @@ export class Renderer {
   /** The seen world: soft shapes, then light, then the palette with dithering, then gold. */
   private drawLit(world: World, fx: Fx): void {
     const ctx = this.scene.ctx;
-    const room = world.cfg.room;
+    const room = world.room;
     const look = world.cfg.tuning.look;
     const source = JSON.stringify(room.solids);
     if (!this.backdrop || source !== this.backdropSource) {
@@ -232,6 +235,12 @@ export class Renderer {
 
     ctx.translate(ox, oy);
     ctx.drawImage(this.backdrop.solids, 0, 0);
+    const links = world.nodes[world.node]?.links ?? {};
+    for (const id of DOORS) {
+      const at = room.doors[id];
+      const link = links[id];
+      if (at && link) drawDoor(ctx, at.x, at.y, id === 'branch', link.sealed, world.frame);
+    }
     for (const v of room.vats) drawVat(ctx, v.x, v.y, world.frame);
     for (const c of world.corpses) {
       drawCorpse(ctx, c, 'flesh', showLoot, world.frame);
@@ -325,6 +334,10 @@ export class Renderer {
     };
     hole(p.x + p.w / 2, p.y + p.h / 2, look.lightRadius, 1);
     for (const v of room.vats) hole(v.x, v.y - 22, 62 + Math.sin(world.frame / 30) * 4, 0.85);
+    for (const id of DOORS) {
+      const at = room.doors[id];
+      if (at && links[id]) hole(at.x, at.y - 18, 40, 0.55);
+    }
     for (const pr of world.projectiles) hole(pr.x, pr.y, 30, 0.8);
     for (const e of world.enemies) if (e.golden) hole(e.x + e.w / 2, e.y, 34, 0.5);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -498,7 +511,17 @@ export class Renderer {
       }
       ctx.stroke();
     }
-    world.cfg.room.vats.forEach((v, i) => {
+    // Passages are felt as a draught, even blind.
+    const links = world.nodes[world.node]?.links ?? {};
+    for (const id of DOORS) {
+      const at = world.room.doors[id];
+      if (!at || !links[id]) continue;
+      ctx.strokeStyle = `rgba(${PAL.echo}, ${0.25 + 0.15 * Math.sin(world.frame / 20)})`;
+      ctx.setLineDash([3, 2]);
+      ctx.strokeRect(at.x - 10.5, at.y - 32.5, 21, 32);
+      ctx.setLineDash([]);
+    }
+    world.room.vats.forEach((v, i) => {
       const a = fx.reveal.get(`v${i}`);
       if (!a) return;
       ctx.strokeStyle = `rgba(${PAL.echo}, ${a})`;
