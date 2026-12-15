@@ -135,6 +135,11 @@ export class Fx {
       case 'attack':
         if (e.by === 'enemy') pulse(e.x, e.y, 1);
         break;
+      case 'block':
+        this.burst(e.x, e.y, 6, '#a39684', 150);
+        this.texts.push({ x: e.x, y: e.y - 16, text: 'Coque', life: 30, color: '#a39684' });
+        pulse(e.x, e.y, 0.8);
+        break;
       case 'ignite':
         this.burst(e.x, e.y, 8, '#86a043', 110);
         if (e.target === 'player') this.toast('Vous brûlez. Esquivez pour étouffer les flammes.');

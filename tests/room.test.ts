@@ -14,7 +14,7 @@ describe('the first room', () => {
   it('plays out: a creature falls and dies, the glob eats it, grafts, walks and bites', () => {
     const w = createWorld(calm(defaultConfig()), 123);
     expect(w.enemies.map((e) => [e.type, e.golden])).toEqual([
-      ['rampant', true],
+      ['rampant', false],
       ['crieur', false],
     ]);
 

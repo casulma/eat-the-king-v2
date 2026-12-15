@@ -80,22 +80,30 @@ export class Ui {
     this.text('Espace / A : passer', UI_W - 8, UI_H - 12, '#4a4450', 6, 'right');
   }
 
-  /** The rooms of the run, in the order the well gives them. */
+  /** The rooms of the run: the spine left to right, detours hanging under the room they leave from. */
   map(world: World): void {
-    const n = world.nodes.length;
-    const x0 = UI_W - 10 - n * 11;
+    const spine: number[] = [];
+    for (let i: number | undefined = 0; i !== undefined && i >= 0 && !spine.includes(i); i = world.nodes[i]?.links.exit?.to) spine.push(i);
+    const x0 = UI_W - 10 - spine.length * 11;
     const y = 22;
     this.text(world.cfg.level.name, UI_W - 8, 8, '#8a8090', 6, 'right');
-    world.nodes.forEach((node, i) => {
-      const x = x0 + i * 11;
-      const here = i === world.node;
+    const cell = (index: number, x: number, cy: number, gold: boolean): void => {
+      const node = world.nodes[index];
+      if (!node) return;
+      const here = index === world.node;
       const vat = node.visited && world.cfg.level.rooms[node.room]?.vats.length;
-      if (i > 0) this.box({ x: x - 4, y: y + 3, w: 4, h: 1 }, '#3f3540', null);
-      this.box({ x, y, w: 7, h: 7 }, here ? PAL.bone : node.visited ? (vat ? PAL.bile : '#574a52') : PAL.void, here ? PAL.white : '#3f3540');
-      if (node.links.branch?.sealed) {
-        this.box({ x: x + 3, y: y + 7, w: 1, h: 4 }, '#3f3540', null);
-        this.box({ x: x + 1, y: y + 11, w: 5, h: 5 }, '#4f1622', PAL.flesh);
-      }
+      const seen = gold ? PAL.gold : vat ? PAL.bile : '#574a52';
+      this.box({ x, y: cy, w: 7, h: 7 }, here ? PAL.bone : node.visited ? seen : PAL.void, here ? PAL.white : gold ? '#7a5a14' : '#3f3540');
+    };
+    spine.forEach((index, col) => {
+      const x = x0 + col * 11;
+      if (col > 0) this.box({ x: x - 4, y: y + 3, w: 4, h: 1 }, '#3f3540', null);
+      cell(index, x, y, false);
+      const branch = world.nodes[index]?.links.branch;
+      if (!branch) return;
+      this.box({ x: x + 3, y: y + 7, w: 1, h: 4 }, '#3f3540', null);
+      if (branch.sealed) this.box({ x: x + 1, y: y + 11, w: 5, h: 5 }, '#4f1622', PAL.flesh);
+      else cell(branch.to, x, y + 11, true);
     });
   }
 

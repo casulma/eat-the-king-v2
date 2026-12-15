@@ -48,7 +48,11 @@ export function spawnWave(world: World, fromSky: boolean): void {
       if (spec.x >= s.x && spec.x <= s.x + s.w) ground = Math.max(ground, s.y);
     }
     const y = ground - def.h - (def.hover ?? 0) - 1;
-    spawnEnemy(world, spec.type, spec.x, fromSky ? -40 : y, spec.golden);
+    const count = spec.count ?? 1;
+    for (let i = 0; i < count; i++) {
+      const x = spec.x + (i - (count - 1) / 2) * (def.w + 4);
+      spawnEnemy(world, spec.type, x, fromSky ? -40 - i * 12 : y, spec.golden);
+    }
   }
 }
 

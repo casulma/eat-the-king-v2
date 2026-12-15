@@ -122,8 +122,18 @@ export function updateHazards(world: World): void {
 /** `knockback` is already oriented (x signed). */
 export function damageEnemy(world: World, e: Enemy, damage: number, knockback: Vec, hitstun: number): void {
   if (!world.enemies.includes(e)) return;
-  e.hp -= damage;
   const c = centerOf(e);
+  // A shell only covers the front: a blow that pushes it backwards came from where it faces.
+  const armor = getEnemyDef(world.cfg, e.type).frontArmor ?? 0;
+  if (armor > 0 && knockback.x * e.facing < 0) {
+    const through = Math.max(1, Math.round(damage * (1 - armor)));
+    e.hp -= through;
+    emit(world, { type: 'block', x: c.x, y: c.y });
+    emit(world, { type: 'hit', x: c.x, y: c.y, damage: through, target: 'enemy', heavy: false });
+    if (e.hp <= 0) killEnemy(world, e);
+    return;
+  }
+  e.hp -= damage;
   emit(world, { type: 'hit', x: c.x, y: c.y, damage, target: 'enemy', heavy: damage >= 25 });
   if (e.hp <= 0) {
     killEnemy(world, e);

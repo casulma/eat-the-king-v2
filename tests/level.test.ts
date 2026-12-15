@@ -30,10 +30,11 @@ describe('level layout', () => {
     for (let seed = 0; seed < 200; seed++) {
       const rooms = layout(seed);
       expect(rooms[0]).toBe(plan.start);
-      expect(rooms.length).toBe(1 + plan.combatCount + 1);
+      expect(rooms.length).toBe(1 + plan.combatCount + 2);
+      expect(rooms[rooms.length - 1]).toBe(plan.golden);
       expect(new Set(rooms).size).toBe(rooms.length);
       expect(rooms.indexOf(plan.vat)).toBeGreaterThan(1);
-      for (const id of rooms.slice(1)) expect(id === plan.vat || plan.combat.includes(id)).toBe(true);
+      for (const id of rooms.slice(1, -1)) expect(id === plan.vat || plan.combat.includes(id)).toBe(true);
     }
   });
 
@@ -71,7 +72,7 @@ describe('walking between rooms', () => {
     const entry = w.room.doors.entry!;
     expect(w.player.x + w.player.w / 2).toBeCloseTo(entry.x);
     const here = w.enemies.length;
-    expect(here).toBe(w.room.enemies.length);
+    expect(here).toBe(w.room.enemies.reduce((n, spec) => n + (spec.count ?? 1), 0));
     expect(w.enemies.every((e) => e.x >= 0 && e.x <= w.room.width)).toBe(true);
 
     w.enemies.pop();

@@ -10,7 +10,8 @@
     ],
     "combatCount": 3,
     "vat": "vat_room",
-    "bossSealed": true
+    "bossSealed": true,
+    "golden": "reliquary"
   },
   "rooms": {
     "pit": {
@@ -73,7 +74,7 @@
         {
           "type": "rampant",
           "x": 620,
-          "golden": true
+          "golden": false
         },
         {
           "type": "crieur",
@@ -139,8 +140,8 @@
       "vats": [],
       "enemies": [
         {
-          "type": "rampant",
-          "x": 400,
+          "type": "porte_coque",
+          "x": 380,
           "golden": false
         },
         {
@@ -218,9 +219,10 @@
           "golden": false
         },
         {
-          "type": "rampant",
-          "x": 600,
-          "golden": false
+          "type": "vermine",
+          "x": 560,
+          "golden": false,
+          "count": 5
         },
         {
           "type": "bouilleur",
@@ -302,9 +304,10 @@
           "golden": false
         },
         {
-          "type": "crieur",
+          "type": "vermine",
           "x": 600,
-          "golden": false
+          "golden": false,
+          "count": 4
         }
       ],
       "doors": {
@@ -359,14 +362,15 @@
       "vats": [],
       "enemies": [
         {
-          "type": "rampant",
-          "x": 330,
+          "type": "porte_coque",
+          "x": 300,
           "golden": false
         },
         {
-          "type": "bouilleur",
-          "x": 470,
-          "golden": false
+          "type": "vermine",
+          "x": 440,
+          "golden": false,
+          "count": 6
         }
       ],
       "doors": {
@@ -430,6 +434,61 @@
         },
         "exit": {
           "x": 364,
+          "y": 230
+        }
+      }
+    },
+    "reliquary": {
+      "name": "La Niche dorée",
+      "width": 480,
+      "height": 270,
+      "solids": [
+        {
+          "x": 0,
+          "y": 230,
+          "w": 480,
+          "h": 40
+        },
+        {
+          "x": -16,
+          "y": -200,
+          "w": 16,
+          "h": 470
+        },
+        {
+          "x": 480,
+          "y": -200,
+          "w": 16,
+          "h": 470
+        },
+        {
+          "x": 190,
+          "y": 186,
+          "w": 100,
+          "h": 8
+        }
+      ],
+      "playerSpawn": {
+        "x": 40,
+        "y": 200
+      },
+      "vats": [],
+      "enemies": [
+        {
+          "type": "porte_coque",
+          "x": 300,
+          "golden": true
+        },
+        {
+          "type": "vermine",
+          "x": 400,
+          "golden": false,
+          "count": 3
+        }
+      ],
+      "doors": {
+        "entry": {
+          "x": 36,
           "y": 230
         }
       }

@@ -29,6 +29,7 @@ export function spawnEnemy(world: World, type: string, x: number, y: number, gol
     patrolDir: -1,
     contactCooldown: 0,
     burn: 0,
+    turn: 0,
   };
   world.enemies.push(e);
   return e;
@@ -43,7 +44,9 @@ function updateEnemy(world: World, e: Enemy): void {
   const t = world.cfg.tuning;
   const def = getEnemyDef(world.cfg, e.type);
   const p = world.player;
-  const speed = (def.speed ?? 0) * (e.golden ? t.golden.enemySpeedMult : 1);
+  // Individuals of a pack do not all run at the same pace, or they would move as one.
+  const pace = 1 + (def.scatter ?? 0) * (((e.id * 7) % 5) / 4 - 0.5);
+  const speed = (def.speed ?? 0) * pace * (e.golden ? t.golden.enemySpeedMult : 1);
   const pc = centerOf(p);
   const ec = centerOf(e);
   const dx = pc.x - ec.x;
@@ -68,13 +71,20 @@ function updateEnemy(world: World, e: Enemy): void {
         setState(e, 'idle');
         break;
       }
-      e.facing = dx >= 0 ? 1 : -1;
+      const toward = dx >= 0 ? 1 : -1;
+      // Heavy things turn slowly: that is the time to strike their back.
+      if (toward === e.facing) e.turn = 0;
+      else if (++e.turn >= (def.turnFrames ?? 0)) {
+        e.facing = toward;
+        e.turn = 0;
+      }
       const range = def.attackRange ?? 0;
       if (dist < (def.keepAway ?? 0)) e.vx = -e.facing * speed;
       else if (dist > range * 0.8) e.vx = e.facing * speed;
       else e.vx = approach(e.vx, 0, friction);
       const aligned = def.ai === 'ranged' || Math.abs(pc.y - ec.y) < 48;
-      if (def.attack && e.cooldown === 0 && dist <= range && aligned && e.grounded) {
+      const facingIt = toward === e.facing;
+      if (def.attack && e.cooldown === 0 && dist <= range && aligned && facingIt && e.grounded) {
         setState(e, 'windup');
         emit(world, { type: 'windup', x: ec.x, y: ec.y });
       }

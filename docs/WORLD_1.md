@@ -1,7 +1,7 @@
 # Monde 1 — Le Charnier
 
-Proposition validée par Lucas. Avancement : étapes 1 (salles, passages, tirage par graine) et 2 (brûlure, glande, Bouilleur)
-livrées ; les étapes 3 à 5 ne sont pas codées.
+Proposition validée par Lucas. Avancement : étapes 1 (salles, passages), 2 (feu, glande, Bouilleur) et 3 (Porte-coque, Vermine,
+Niche dorée) livrées ; les étapes 4 (horloge) et 5 (la Trieuse) ne sont pas codées.
 
 ## Idée
 
@@ -74,7 +74,8 @@ Chaque étape est une livraison jouable, avec arrêt pour que tu joues.
    et la salle dorée arrive à l'étape 3.
 2. Brûlure, glande (six cases), Bouilleur. **Livré.** Ajouts non prévus : l'esquive éteint les
    flammes du joueur ; le feu est vert (bile), pour ne pas toucher à l'or.
-3. Porte-coque et Vermine, salle dorée.
+3. Porte-coque et Vermine, salle dorée. **Livré.** Le Rampant doré de la Fosse est redevenu
+   ordinaire : le doré ne se trouve plus que dans la Niche.
 4. Horloge et cloche.
 5. La Trieuse.
 

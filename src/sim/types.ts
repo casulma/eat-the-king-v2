@@ -101,6 +101,14 @@ export interface EnemyDef {
   /** Floats this many pixels above the ground instead of walking. */
   hover?: number;
   attack?: AttackDef;
+  /** Share of damage ignored when hit from the front; hits from behind or above go through. */
+  frontArmor?: number;
+  /** Frames it takes to turn around once the player is behind it. */
+  turnFrames?: number;
+  /** Chance of any drop, instead of tuning.drops.baseChance. */
+  dropChance?: number;
+  /** Spread of speed between individuals of a pack, 0..1. */
+  scatter?: number;
   /** Bursts into a burning puddle when it dies. */
   deathPuddle?: PuddleDef;
   guaranteed?: ElementId[];
@@ -191,7 +199,8 @@ export interface RoomDef {
   /** A new wave falls after the room is emptied (see tuning.room.respawnSeconds). */
   respawns?: boolean;
   vats: Vec[];
-  enemies: { type: string; x: number; golden: boolean }[];
+  /** `count` spawns a pack, spread around x. */
+  enemies: { type: string; x: number; golden: boolean; count?: number }[];
   /** Passages to other rooms: x of the centre, y of the floor under it. */
   doors: Partial<Record<DoorId, Vec>>;
 }
@@ -199,7 +208,7 @@ export interface RoomDef {
 /** A level: hand-made rooms, and the rules the seed follows to chain them. */
 export interface LevelDef {
   name: string;
-  plan: { start: string; combat: string[]; combatCount: number; vat: string; bossSealed: boolean };
+  plan: { start: string; combat: string[]; combatCount: number; vat: string; bossSealed: boolean; golden?: string };
   rooms: Record<string, RoomDef>;
 }
 
@@ -314,6 +323,8 @@ export interface Enemy extends Rect {
   contactCooldown: number;
   /** Frames left on fire. */
   burn: number;
+  /** Frames the player has spent behind its back. */
+  turn: number;
 }
 
 export interface Corpse extends Rect {
@@ -365,6 +376,7 @@ export type GameEvent =
   | { type: 'eat'; x: number; y: number; loot: Graft[] }
   | { type: 'graft'; slot: Slot; graft: Graft; random: boolean; rejected: boolean }
   | { type: 'vatOpen' }
+  | { type: 'block'; x: number; y: number }
   | { type: 'ignite'; x: number; y: number; target: 'enemy' | 'player' }
   | { type: 'puddle'; x: number; y: number }
   | { type: 'room'; name: string; first: boolean }

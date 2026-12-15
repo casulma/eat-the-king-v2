@@ -181,6 +181,9 @@ mangé. Constantes dans `tuning.json` § `drops` :
   d'interaction. Une salle quittée garde ses ennemis et ses cadavres tels quels.
 - La porte du boss est une branche de la première salle après la Fosse. Elle est scellée tant que
   le boss n'existe pas (`plan.bossSealed`).
+- **La Niche dorée** : détour facultatif accroché à une salle de combat (jamais celle de la porte du
+  boss). Elle contient un ennemi doré : plus dangereux, bien plus généreux en greffes dorées.
+- Une entrée d'ennemi peut porter `count` : elle fait alors apparaître une meute.
 - Mourir relance une run : nouvelle graine, nouveau tirage, corps nu.
 
 ## 4. Combat et sensations
@@ -314,6 +317,9 @@ Toutes en configuration, toutes à valider :
 | Vagues qui retombent | seulement dans la Fosse, en attendant l'horloge | `respawns` de chaque salle |
 | Esquive et feu | l'esquive éteint la brûlure du joueur | `tuning.burn.dodgeExtinguishes` |
 | Glande aux jambes | ne donne ni marche ni saut : on roule en laissant du feu | `grafts.json` |
+| Ennemi doré de la Fosse | retiré : le doré se mérite dans la Niche | `level.json` |
+| Coque du Porte-coque | absorbe 85 % des dégâts de face ; dos, dessus et feu passent en entier | `enemies.json` : `frontArmor`, `turnFrames` |
+| Butin de la Vermine | 12 % au lieu de 45 % | `enemies.json` : `dropChance` |
 | Écholocalisation | onde périodique émise par le glob ; les chocs en émettent aussi | `tuning.echo.*` |
 
 ## 9. Questions ouvertes

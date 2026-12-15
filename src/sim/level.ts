@@ -25,6 +25,16 @@ export function buildLevel(cfg: GameConfig, rng: Rng): LevelNode[] {
   }
   const gate = nodes.find((n, i) => i > 0 && getRoom(cfg, n.room).doors.branch);
   if (gate && plan.bossSealed) gate.links.branch = { to: -1, door: 'entry', sealed: true };
+  // The golden niche: an optional detour off a later room, for those who want the risk.
+  if (plan.golden && cfg.level.rooms[plan.golden]) {
+    const hosts = [...nodes.keys()].filter((i) => i > 0 && nodes[i] !== gate && getRoom(cfg, nodes[i]!.room).doors.branch);
+    if (hosts.length > 0) {
+      const host = hosts[rng.int(hosts.length)]!;
+      nodes.push(node(plan.golden));
+      nodes[host]!.links.branch = { to: nodes.length - 1, door: 'entry', sealed: false };
+      nodes[nodes.length - 1]!.links.entry = { to: host, door: 'branch', sealed: false };
+    }
+  }
   return nodes;
 }
 

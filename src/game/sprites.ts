@@ -801,6 +801,76 @@ export function drawEnemy(ctx: Ctx, e: Enemy, ai: string, frame: number, pass: P
     return;
   }
 
+  if (e.type === 'vermine') {
+    // A scrap of meat on too many legs.
+    const cy = base - 3;
+    const run = Math.abs(e.vx) > 5 ? frame / 2 + e.id : e.id;
+    if (gold) {
+      disc(ctx, GOLDS.m, cx, cy, 1);
+      return;
+    }
+    for (const i of [-1, 0, 1]) {
+      const sway = Math.sin(run + i * 2) * 1.5;
+      line(ctx, skin(BONE.m), 1, [cx + i * 2.5, cy, cx + i * 4 + sway, base]);
+      line(ctx, skin(BONE.d), 1, [cx + i * 2.5, cy, cx + i * 4 - sway, base]);
+    }
+    oval(ctx, INK, cx, cy - 1, 4.6, 3.2);
+    oval(ctx, skin(strike ? '#a84050' : '#7c2433'), cx, cy - 1, 3.6, 2.2);
+    ctx.fillStyle = flash ? W : '#f0ead2';
+    ctx.fillRect(Math.round(cx + f * 2), Math.round(cy - 2), 1, 1);
+    return;
+  }
+
+  if (e.type === 'porte_coque') {
+    // A soft, slow body hauling a dome of chitin in front of it. The back is bare.
+    const step = Math.abs(e.vx) > 3 && e.grounded ? Math.sin(frame / 6 + e.id) * 2 : 0;
+    const lunge = strike ? 3 : windup ? -2 : 0;
+    const bx = cx - f * 3;
+    const by = base - 9;
+    const shellX = cx + f * (4 + lunge);
+    if (gold) {
+      ctx.strokeStyle = GOLDS.m;
+      ctx.lineWidth = 1.2;
+      for (const r of [5, 9]) {
+        ctx.beginPath();
+        ctx.arc(shellX - f * 2, base - 9, r, f > 0 ? -1.2 : Math.PI - 1.2 + 2.4 - 2.4, f > 0 ? 1.2 : Math.PI + 1.2);
+        ctx.stroke();
+      }
+      disc(ctx, GOLDS.l, shellX + f * 3, base - 12, 1);
+      return;
+    }
+    for (const i of [-1, 1]) {
+      line(ctx, INK, 3.4, [bx + i * 4, base - 5, bx + i * 5 + i * step, base]);
+      line(ctx, skin('#7c2433'), 1.8, [bx + i * 4, base - 5, bx + i * 5 + i * step, base]);
+    }
+    oval(ctx, INK, bx, by, 9.5, 8);
+    const g = ctx.createRadialGradient(bx - f * 3, by - 3, 1, bx, by, 11);
+    g.addColorStop(0, hurt ? W : '#cf6f72');
+    g.addColorStop(0.5, hurt ? W : '#a84050');
+    g.addColorStop(1, hurt ? W : '#4f1622');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.ellipse(bx, by, 8.4, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // The weak spot: a staring eye and raw folds on the back.
+    eye(bx - f * 6, by - 1, 1.8);
+    line(ctx, '#4f1622', 0.8, [bx - f * 3, by - 5, bx - f * 5, by + 3]);
+    // The dome, in overlapping plates.
+    ctx.fillStyle = INK;
+    ctx.beginPath();
+    ctx.ellipse(shellX - f * 3, base - 10, 9.5, 11.5, 0, f > 0 ? -Math.PI / 2 : Math.PI / 2, f > 0 ? Math.PI / 2 : (Math.PI * 3) / 2);
+    ctx.fill();
+    for (let i = 0; i < 3; i++) {
+      ctx.fillStyle = flash ? W : i === 1 ? CHITIN.d : CHITIN.m;
+      ctx.beginPath();
+      ctx.ellipse(shellX - f * 3, base - 10, 8.2 - i * 2.4, 10.2 - i * 2.6, 0, f > 0 ? -Math.PI / 2 : Math.PI / 2, f > 0 ? Math.PI / 2 : (Math.PI * 3) / 2);
+      ctx.fill();
+    }
+    line(ctx, CHITIN.l, 1, [shellX - f * 2, base - 19, shellX + f * 4, base - 13]);
+    for (const k of [-6, 0, 6]) poly(ctx, BONE.l, [shellX + f * 4, base - 11 + k, shellX + f * 4, base - 8 + k, shellX + f * 8, base - 9.5 + k]);
+    return;
+  }
+
   if (ai === 'melee') {
     // A hunched, misgrown humanoid: arms too long, eyes where they should not be.
     const walk = Math.abs(e.vx) > 5 && e.grounded ? frame / 5 : 0;

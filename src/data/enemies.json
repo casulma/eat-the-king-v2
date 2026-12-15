@@ -140,5 +140,87 @@
       "maw": 1,
       "legs": 1
     }
+  },
+  "porte_coque": {
+    "name": "Porte-coque",
+    "ai": "melee",
+    "hp": 70,
+    "w": 22,
+    "h": 20,
+    "speed": 26,
+    "aggroRange": 170,
+    "attackRange": 30,
+    "keepAway": 0,
+    "cooldownFrames": 55,
+    "frontArmor": 0.85,
+    "turnFrames": 32,
+    "attack": {
+      "name": "Coup de coque",
+      "startup": 34,
+      "active": 8,
+      "recovery": 36,
+      "hitbox": {
+        "x": 2,
+        "y": 0,
+        "w": 20,
+        "h": 20
+      },
+      "impulse": {
+        "x": 150,
+        "y": 0
+      },
+      "damage": 16,
+      "knockback": {
+        "x": 260,
+        "y": -150
+      },
+      "hitstop": 8,
+      "type": "physical"
+    },
+    "dropTable": {
+      "carapace": 8,
+      "legs": 1,
+      "maw": 1
+    }
+  },
+  "vermine": {
+    "name": "Vermine",
+    "ai": "melee",
+    "hp": 8,
+    "w": 8,
+    "h": 6,
+    "speed": 92,
+    "aggroRange": 230,
+    "attackRange": 18,
+    "keepAway": 0,
+    "cooldownFrames": 50,
+    "dropChance": 0.12,
+    "scatter": 0.3,
+    "attack": {
+      "name": "Morsure",
+      "startup": 10,
+      "active": 8,
+      "recovery": 16,
+      "hitbox": {
+        "x": -2,
+        "y": -2,
+        "w": 10,
+        "h": 8
+      },
+      "impulse": {
+        "x": 170,
+        "y": -130
+      },
+      "damage": 4,
+      "knockback": {
+        "x": 50,
+        "y": -40
+      },
+      "hitstop": 2,
+      "type": "physical"
+    },
+    "dropTable": {
+      "legs": 1
+    }
   }
 }

@@ -11,7 +11,7 @@ export function rollLoot(rng: Rng, cfg: GameConfig, enemyType: string, golden: b
   const d = cfg.tuning.drops;
   if (def.guaranteed?.length) return def.guaranteed.map((element) => ({ element, golden: false, stable: true }));
   if (!def.dropTable) return [];
-  if (!rng.chance(golden ? d.goldenEnemyChance : d.baseChance)) return [];
+  if (!rng.chance(golden ? d.goldenEnemyChance : (def.dropChance ?? d.baseChance))) return [];
   const element = rng.weighted(def.dropTable);
   const isGolden = rng.chance(golden ? d.goldenGraftChanceFromGolden : d.goldenGraftChance);
   return [{ element, golden: isGolden }];
