@@ -1,9 +1,11 @@
 import { getEnemyDef } from '../sim/config';
 import { hitboxRect } from '../sim/physics';
-import type { Body, Button, Graft, Slot, World } from '../sim/types';
+import { attackPhase } from '../sim/player';
+import type { Body, Graft, Slot, World } from '../sim/types';
 import { buildBackdrop } from './backdrop';
 import type { Backdrop } from './backdrop';
 import type { Fx } from './fx';
+import { drawIntro, INTRO_END } from './intro';
 import { quantize } from './palette';
 import { drawCorpse, drawEnemy, drawGlob, drawVat, GLOB_R } from './sprites';
 import type { GlobPose } from './sprites';
@@ -65,15 +67,8 @@ const SPRITE = 72;
 export function poseOf(world: World, fx: Fx): GlobPose {
   const p = world.player;
   const walk = p.profile.flags.walk;
-  const a = p.attack;
-  let attack: GlobPose['attack'] = null;
-  if (p.state === 'attack' && a) {
-    const button: Button = p.attackId === p.profile.attacks.attack?.id ? 'attack' : 'special';
-    const f = p.stateFrame;
-    if (f < a.startup) attack = { button, phase: 'startup', k: f / Math.max(1, a.startup) };
-    else if (f < a.startup + a.active) attack = { button, phase: 'active', k: (f - a.startup) / Math.max(1, a.active) };
-    else attack = { button, phase: 'recovery', k: (f - a.startup - a.active) / Math.max(1, a.recovery) };
-  }
+  const phase = attackPhase(p);
+  const attack: GlobPose['attack'] = phase ? { button: p.attackButton ?? 'attack', ...phase, step: p.combo.step } : null;
   let sx = 1;
   let sy = 1;
   if (p.state === 'dodge') {
@@ -99,6 +94,7 @@ export function poseOf(world: World, fx: Fx): GlobPose {
     sy,
     hurt: p.state === 'hurt',
     attack,
+    scale: p.profile.scale,
   };
 }
 
@@ -195,6 +191,21 @@ export class Renderer {
     out.restore();
   }
 
+  /** The opening cutscene, through the same palette and gold layer as the game. */
+  drawIntroFrame(t: number, dither: number): void {
+    const ctx = this.scene.ctx;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    drawIntro(ctx, t, 'flesh');
+    quantize(ctx, VIEW_W, VIEW_H, dither);
+    const gc = this.goldLayer.ctx;
+    gc.setTransform(1, 0, 0, 1, 0, 0);
+    gc.clearRect(0, 0, VIEW_W, VIEW_H);
+    if (t > 50 && t < INTRO_END - 40) drawIntro(gc, t, 'gold');
+    this.hardenAlpha(gc, VIEW_W, VIEW_H);
+    ctx.drawImage(this.goldLayer.canvas, 0, 0);
+    this.view.ctx.drawImage(this.scene.canvas, 0, 0);
+  }
+
   /** The seen world: soft shapes, then light, then the palette with dithering, then gold. */
   private drawLit(world: World, fx: Fx): void {
     const ctx = this.scene.ctx;
@@ -257,17 +268,26 @@ export class Renderer {
       drawGlob(ctx, pose, { pass: 'flesh' });
     }
 
-    // The active hitbox reads as a pale slash.
+    // The active hitbox reads as a pale slash; a held attack, as a trembling beam.
     const a = p.attack;
-    if (p.state === 'attack' && a?.hitbox && p.stateFrame >= a.startup && p.stateFrame < a.startup + a.active) {
+    const phase = attackPhase(p);
+    if (a?.hitbox && phase?.phase === 'active') {
       const box = hitboxRect(p, p.facing, a.hitbox);
-      const k = (p.stateFrame - a.startup) / a.active;
-      ctx.strokeStyle = `rgba(240,234,210,${0.8 * (1 - k)})`;
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      const mid = p.facing > 0 ? 0 : Math.PI;
-      ctx.ellipse(box.x + box.w / 2 - p.facing * box.w * 0.3, box.y + box.h / 2, box.w * 0.75, box.h * 0.6, 0, mid - 1.1, mid + 1.1);
-      ctx.stroke();
+      if (a.channel) {
+        const cy = Math.round(box.y + box.h / 2 + Math.sin(world.frame * 1.7));
+        ctx.fillStyle = 'rgba(160,106,216,0.5)';
+        ctx.fillRect(box.x, cy - 2 - (world.frame % 3 === 0 ? 1 : 0), box.w, 5);
+        ctx.fillStyle = '#f0ead2';
+        ctx.fillRect(box.x, cy, box.w, 1);
+      } else {
+        const finisher = p.combo.step >= 2;
+        ctx.strokeStyle = finisher ? `rgba(207,111,114,${1 - phase.k * 0.8})` : `rgba(240,234,210,${0.8 * (1 - phase.k)})`;
+        ctx.lineWidth = finisher ? 3.5 : 2;
+        ctx.beginPath();
+        const mid = p.facing > 0 ? 0 : Math.PI;
+        ctx.ellipse(box.x + box.w / 2 - p.facing * box.w * 0.3, box.y + box.h / 2, box.w * 0.75, box.h * 0.6, 0, mid - 1.1, mid + 1.1);
+        ctx.stroke();
+      }
     }
 
     for (const pt of fx.particles) {
@@ -398,6 +418,7 @@ export class Renderer {
       sy: attached && t < VAT_ANIM.attach + 8 ? 0.88 : 1,
       hurt: attached && t < VAT_ANIM.attach + 4,
       attack: null,
+      scale: 1,
     };
 
     // The organ: lowered on a cord, then sewn on, or cast off when rejected.
@@ -510,6 +531,11 @@ export class Renderer {
     const p = world.player;
     const pose = poseOf(world, fx);
     ctx.strokeStyle = p.state === 'hurt' ? '#fff' : `rgba(${PAL.echo}, 0.75)`;
+    ctx.save();
+    ctx.translate(pose.x, pose.ground);
+    ctx.scale(pose.scale, pose.scale);
+    ctx.translate(-pose.x, -pose.ground);
+    ctx.lineWidth = 1 / pose.scale;
     ctx.beginPath();
     if (pose.ball) {
       ctx.ellipse(pose.x, pose.ground - GLOB_R, GLOB_R * pose.sx, GLOB_R * pose.sy, 0, 0, Math.PI * 2);
@@ -526,8 +552,9 @@ export class Renderer {
       }
     }
     ctx.stroke();
+    ctx.restore();
     const a = p.attack;
-    if (p.state === 'attack' && a?.hitbox && p.stateFrame >= a.startup && p.stateFrame < a.startup + a.active) {
+    if (a?.hitbox && attackPhase(p)?.phase === 'active') {
       const box = hitboxRect(p, p.facing, a.hitbox);
       ctx.strokeStyle = `rgba(${PAL.echo}, 0.5)`;
       ctx.strokeRect(Math.round(box.x) + 0.5, Math.round(box.y) + 0.5, box.w, box.h);

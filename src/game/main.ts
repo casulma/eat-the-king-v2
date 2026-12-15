@@ -5,6 +5,7 @@ import { createWorld, spawnWave, stepWorld } from '../sim/world';
 import { createDebugPanel, loadConfig } from './debug';
 import { Fx } from './fx';
 import { Input } from './input';
+import { INTRO_END } from './intro';
 import { VatMenu } from './menu';
 import { Renderer, UI_W, VIEW_H, VIEW_W } from './render';
 import { Ui } from './ui';
@@ -26,6 +27,8 @@ const ui = new Ui(ctx);
 let world: World = createWorld(cfg, seed);
 let showDebug = params.has('debug');
 let paused = false;
+// The opening cutscene plays once, when a game starts; not after a death.
+let introFrame: number | null = cfg.tuning.intro.enabled && !params.has('nointro') ? 0 : null;
 
 function restart(nextSeed = seed): void {
   seed = nextSeed;
@@ -49,6 +52,11 @@ const elementName = (id: string): string => cfg.grafts.elements[id]?.name ?? id;
 
 function step(): void {
   const { game, menu: menuInput } = input.read();
+  if (introFrame !== null) {
+    introFrame++;
+    if (introFrame >= INTRO_END || (introFrame > 20 && (menuInput.confirm || menuInput.back))) introFrame = null;
+    return;
+  }
   const wasVat = world.mode === 'vat';
   if (wasVat) menu.update(world, menuInput);
   stepWorld(world, game);
@@ -113,10 +121,18 @@ function frame(now: number): void {
     }
   }
 
-  renderer.updateCamera(world);
-  renderer.draw(world, fx, world.mode === 'vat' ? menu.anim : null);
   const scale = canvas.width / UI_W;
   ctx!.imageSmoothingEnabled = false;
+  if (introFrame !== null) {
+    renderer.drawIntroFrame(introFrame, cfg.tuning.look.dither);
+    ctx!.drawImage(renderer.view.canvas, 0, 0, canvas.width, canvas.height);
+    ui.begin(scale);
+    ui.intro(introFrame);
+    requestAnimationFrame(frame);
+    return;
+  }
+  renderer.updateCamera(world);
+  renderer.draw(world, fx, world.mode === 'vat' ? menu.anim : null);
   ctx!.drawImage(renderer.view.canvas, 0, 0, canvas.width, canvas.height);
   ui.begin(scale);
   const grafting = world.mode === 'vat' && menu.anim !== null;
@@ -133,7 +149,7 @@ requestAnimationFrame(frame);
 // Handle for automated checks and console tinkering.
 declare global {
   interface Window {
-    etk: { world: () => World; restart: (seed?: number) => void; refresh: () => void };
+    etk: { world: () => World; restart: (seed?: number) => void; refresh: () => void; intro: (t: number | null) => void };
   }
 }
-window.etk = { world: () => world, restart, refresh: () => refreshProfile(world) };
+window.etk = { world: () => world, restart, refresh: () => refreshProfile(world), intro: (t) => (introFrame = t) };

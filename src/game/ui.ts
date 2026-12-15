@@ -1,10 +1,12 @@
 import { getEnemyDef } from '../sim/config';
 import { describeCell } from '../sim/grafts';
 import { hitboxRect } from '../sim/physics';
+import { attackPhase } from '../sim/player';
 import { SLOTS } from '../sim/types';
 import type { Rect, World } from '../sim/types';
 import { nearbyVat } from '../sim/vat';
 import type { Fx } from './fx';
+import { INTRO_CAPTIONS } from './intro';
 import { graftName } from './menu';
 import type { VatMenu } from './menu';
 import { PAL, UI_H, UI_K, UI_W, VAT_ANIM } from './render';
@@ -65,12 +67,25 @@ export class Ui {
     }
   }
 
+  intro(t: number): void {
+    const ctx = this.ctx;
+    for (const c of INTRO_CAPTIONS) {
+      if (t < c.from || t >= c.to) continue;
+      ctx.globalAlpha = Math.min(1, (t - c.from) / 25, (c.to - t) / 25);
+      this.box({ x: 0, y: UI_H - 52, w: UI_W, h: 30 }, 'rgba(5,4,6,0.7)', null);
+      this.text(c.text, UI_W / 2, UI_H - 44, PAL.bone, 11, 'center');
+      ctx.globalAlpha = 1;
+    }
+    this.text('Espace / A : passer', UI_W - 8, UI_H - 12, '#4a4450', 6, 'right');
+  }
+
   hud(world: World, fx: Fx, renderer: Renderer): void {
     const p = world.player;
     this.box({ x: 8, y: 8, w: 102, h: 7 }, PAL.void, PAL.stoneEdge);
     this.box({ x: 9, y: 9, w: Math.max(0, (100 * p.hp) / p.maxHp), h: 5 }, PAL.flesh, null);
     this.text(`${Math.ceil(p.hp)}/${p.maxHp}`, 114, 8, PAL.white, 6);
     this.text(`Ichor ${p.ichor}`, 160, 8, PAL.bile, 6);
+    if (p.profile.stature > 0) this.text(`Stature ${p.profile.stature}`, 210, 8, PAL.bone, 6);
 
     let y = 20;
     for (const slot of SLOTS) {
@@ -85,9 +100,16 @@ export class Ui {
     }
 
     const atk = p.profile.attacks;
+    const hint = (key: string, button: 'attack' | 'special'): string => {
+      const def = atk[button]?.def;
+      if (!def) return `${key} —`;
+      const cd = p.cooldowns[button];
+      const tag = cd > 0 ? ` (${(cd / 60).toFixed(1)} s)` : def.channel ? ' (maintenir)' : def.combo?.length ? ' ×3' : '';
+      return `${key} ${def.name}${tag}`;
+    };
     const hints = [
-      `J ${atk.attack?.def.name ?? '—'}`,
-      `K ${atk.special?.def.name ?? '—'}`,
+      hint('J', 'attack'),
+      hint('K', 'special'),
       'L Esquive',
       p.profile.stats.jumpPower > 0 ? 'Espace Saut' : '',
     ].filter(Boolean);
@@ -157,7 +179,7 @@ export class Ui {
     rect(p, p.iframes > 0 || (p.state === 'dodge' && p.stateFrame < world.cfg.tuning.dodge.iframes) ? '#4fd0ff' : '#5dff7a');
     const a = p.attack;
     if (p.state === 'attack' && a?.hitbox) {
-      const active = p.stateFrame >= a.startup && p.stateFrame < a.startup + a.active;
+      const active = attackPhase(p)?.phase === 'active';
       rect(hitboxRect(p, p.facing, a.hitbox), active ? '#ff3030' : 'rgba(255,220,80,0.6)');
     }
     for (const e of world.enemies) {

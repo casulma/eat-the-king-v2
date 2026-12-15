@@ -53,7 +53,11 @@
       "y": 0
     },
     "moveControl": 0.3,
-    "type": "physical"
+    "type": "physical",
+    "combo": [
+      "bite_2",
+      "bite_3"
+    ]
   },
   "bite_golden": {
     "extends": "bite",
@@ -111,8 +115,8 @@
     },
     "damage": 10,
     "knockback": {
-      "x": 340,
-      "y": -160
+      "x": 150,
+      "y": -70
     },
     "hitstop": 7,
     "hitstun": 24,
@@ -121,7 +125,11 @@
       "y": 0
     },
     "moveControl": 0.2,
-    "type": "physical"
+    "type": "physical",
+    "combo": [
+      "kick_2",
+      "kick_3"
+    ]
   },
   "kick_golden": {
     "extends": "kick",
@@ -157,7 +165,11 @@
     },
     "moveControl": 0.3,
     "healOnHit": 3,
-    "type": "physical"
+    "type": "physical",
+    "combo": [
+      "arm_bite_2",
+      "arm_bite_3"
+    ]
   },
   "arm_bite_golden": {
     "extends": "arm_bite",
@@ -224,7 +236,11 @@
       "y": 0
     },
     "moveControl": 0,
-    "type": "physical"
+    "type": "physical",
+    "combo": [
+      "mace_2",
+      "mace_3"
+    ]
   },
   "mace_golden": {
     "extends": "mace",
@@ -234,36 +250,45 @@
   },
   "gaze": {
     "name": "Regard",
-    "startup": 9,
-    "active": 6,
-    "recovery": 16,
-    "cancelFrom": 22,
+    "startup": 8,
+    "active": 10,
+    "recovery": 14,
+    "cancelFrom": 999,
     "hitbox": {
       "x": 4,
       "y": -8,
-      "w": 46,
-      "h": 14
+      "w": 52,
+      "h": 12
     },
-    "damage": 5,
+    "damage": 3,
     "knockback": {
-      "x": 20,
+      "x": 12,
       "y": 0
     },
-    "hitstop": 4,
-    "hitstun": 55,
-    "moveControl": 0.2,
-    "type": "psychic"
+    "hitstop": 1,
+    "hitstun": 22,
+    "moveControl": 0.25,
+    "type": "psychic",
+    "channel": {
+      "maxFrames": 100,
+      "tickFrames": 9,
+      "cooldownPerFrame": 1.4
+    }
   },
   "gaze_golden": {
     "extends": "gaze",
     "name": "Regard doré",
-    "damage": 8,
-    "hitstun": 75,
+    "damage": 4,
     "hitbox": {
       "x": 4,
       "y": -8,
-      "w": 60,
-      "h": 16
+      "w": 70,
+      "h": 14
+    },
+    "channel": {
+      "maxFrames": 130,
+      "tickFrames": 8,
+      "cooldownPerFrame": 1.1
     }
   },
   "peck": {
@@ -290,11 +315,155 @@
       "y": 0
     },
     "moveControl": 0.5,
-    "type": "physical"
+    "type": "physical",
+    "combo": [
+      "peck_2",
+      "peck_3"
+    ]
   },
   "peck_golden": {
     "extends": "peck",
     "name": "Bec doré",
     "damage": 15
+  },
+  "bite_2": {
+    "extends": "bite",
+    "name": "Morsure",
+    "startup": 4,
+    "damage": 14,
+    "combo": []
+  },
+  "bite_3": {
+    "extends": "bite",
+    "name": "Arrachement",
+    "startup": 8,
+    "active": 5,
+    "recovery": 20,
+    "cancelFrom": 22,
+    "damage": 30,
+    "knockback": {
+      "x": 300,
+      "y": -190
+    },
+    "hitstop": 11,
+    "hitstun": 30,
+    "impulse": {
+      "x": 130,
+      "y": 0
+    },
+    "hitbox": {
+      "x": 3,
+      "y": -9,
+      "w": 22,
+      "h": 18
+    },
+    "combo": []
+  },
+  "peck_2": {
+    "extends": "peck",
+    "combo": []
+  },
+  "peck_3": {
+    "extends": "peck",
+    "name": "Perce-crâne",
+    "startup": 6,
+    "recovery": 18,
+    "cancelFrom": 18,
+    "damage": 26,
+    "knockback": {
+      "x": 240,
+      "y": -120
+    },
+    "hitstop": 10,
+    "hitstun": 28,
+    "impulse": {
+      "x": 150,
+      "y": 0
+    },
+    "hitbox": {
+      "x": 3,
+      "y": -8,
+      "w": 24,
+      "h": 12
+    },
+    "combo": []
+  },
+  "kick_2": {
+    "extends": "kick",
+    "damage": 9,
+    "knockback": {
+      "x": 120,
+      "y": -60
+    },
+    "combo": []
+  },
+  "kick_3": {
+    "extends": "kick",
+    "name": "Ruade double",
+    "startup": 9,
+    "recovery": 22,
+    "cancelFrom": 24,
+    "damage": 18,
+    "knockback": {
+      "x": 520,
+      "y": -260
+    },
+    "hitstop": 11,
+    "hitstun": 34,
+    "combo": []
+  },
+  "arm_bite_2": {
+    "extends": "arm_bite",
+    "combo": []
+  },
+  "arm_bite_3": {
+    "extends": "arm_bite",
+    "name": "Festin",
+    "startup": 9,
+    "active": 7,
+    "recovery": 20,
+    "cancelFrom": 24,
+    "damage": 22,
+    "healOnHit": 10,
+    "knockback": {
+      "x": 220,
+      "y": -150
+    },
+    "hitstop": 10,
+    "hitstun": 28,
+    "combo": []
+  },
+  "mace_2": {
+    "extends": "mace",
+    "name": "Revers",
+    "startup": 10,
+    "damage": 28,
+    "knockback": {
+      "x": 160,
+      "y": -260
+    },
+    "combo": []
+  },
+  "mace_3": {
+    "extends": "mace",
+    "name": "Écrasement",
+    "startup": 18,
+    "active": 6,
+    "recovery": 30,
+    "cancelFrom": 44,
+    "damage": 58,
+    "knockback": {
+      "x": 380,
+      "y": -260
+    },
+    "hitstop": 16,
+    "hitstun": 45,
+    "hitbox": {
+      "x": 0,
+      "y": -4,
+      "w": 34,
+      "h": 28
+    },
+    "combo": []
   }
 }

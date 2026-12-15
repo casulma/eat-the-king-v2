@@ -36,7 +36,7 @@ Puis ouvrir http://localhost:5173.
 | Overlay de debug / panneau de réglages | F1 / F2 | — |
 | Pause / image suivante | P / O | — |
 
-Paramètres d'URL : `?seed=123` fixe la graine, `?debug` ouvre l'overlay.
+Paramètres d'URL : `?seed=123` fixe la graine, `?debug` ouvre l'overlay, `?nointro` saute la cinématique d'ouverture.
 
 Sans yeux, l'écran est noir : vous percevez par écholocalisation. Pour voir la salle pendant
 un test : F2 → Outils → « forcer la vision ».

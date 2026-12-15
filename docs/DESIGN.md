@@ -70,10 +70,32 @@ La source de vérité est `src/data/grafts.json` (24 cases, chacune avec une var
 
 | | Crâne | Mâchoire | Bras | Torse | Jambes | Dos |
 | --- | --- | --- | --- | --- | --- | --- |
-| **Jambes** | *Couronne de pattes* : tâte le noir (petit cercle de vision) | *Mandibules-pattes* : bond plongeant | *Bras-pattes* : ruade à fort recul | *Thorax à pattes* : plus rapide | *Jambes* : marche et saut | *Pattes dorsales* : petit saut, +1 saut aérien |
-| **Gueule** | *Crâne-gueule* : dévore, les cadavres soignent plus | *Gueule* : morsure, dévore | *Bras-gueules* : morsure à allonge qui soigne | *Gueule ventrale* : mord au contact | *Pieds-gueules* : mord en retombant | *Gueule dorsale* : riposte au corps à corps |
-| **Yeux** | *Yeux* : vision complète | *Regard* : rayon qui sidère, cône de vision | *Yeux-pédoncules* : tir de larme, cône | *Torse aux cent yeux* : vision en cercle, résistance psychique | *Yeux plantaires* : vision au ras du sol, voit le butin | *Yeux dorsaux* : cercle proche, dos gardé |
-| **Carapace** | *Casque* : protection physique et psychique | *Bec* : coup très rapide | *Masses* : coup lent, gros dégâts | *Plastron* : armure et PV, plus lent | *Sabots* : piétinement, résiste au recul | *Dos blindé* : dos gardé, l'esquive blesse |
+| **Jambes** | *Couronne de pattes* : petit saut, cercle de vision | *Mandibules-pattes* : bond plongeant, petit saut | *Bras-pattes* : ruade en trois temps, agile, saut moyen | *Thorax à pattes* : très rapide, agile, saut moyen | *Jambes* : debout, marche et grand saut | *Pattes dorsales* : agile, bon saut, +1 saut aérien |
+| **Gueule** | *Crâne-gueule* : dévore, les cadavres soignent plus | *Gueule* : morsure en trois temps, dévore | *Bras-gueules* : morsures à allonge qui soignent, en trois temps | *Gueule ventrale* : mord au contact | *Pieds-gueules* : mord en retombant | *Gueule dorsale* : riposte au corps à corps |
+| **Yeux** | *Yeux* : vision complète, rien d'autre | *Regard* : rayon maintenu qui sidère, large cône | *Yeux-pédoncules* : tir de larme, long cône | *Torse aux cent yeux* : grand cercle, résistance psychique | *Yeux plantaires* : bande au ras du sol, voit le butin | *Yeux dorsaux* : cercle moyen, dos gardé |
+| **Carapace** | *Casque* : protection physique et psychique | *Bec* : coups très rapides, en trois temps | *Masses* : coups lents et lourds, en trois temps | *Plastron* : armure et PV, plus lent | *Sabots* : piétinement, résiste au recul | *Dos blindé* : dos gardé, l'esquive blesse |
+
+### Greffer « au mauvais endroit » doit rester un vrai choix
+
+Problème : si ne pas voir ou ne pas sauter est trop pénible, les yeux iront toujours au crâne et
+les jambes toujours aux jambes, et la table ne sert à rien. Règle retenue :
+
+- **Des yeux, où qu'ils soient, donnent une vue utilisable** (cercle, cône ou bande, de taille
+  généreuse) **plus un bonus propre à l'emplacement**. Le crâne donne la vue complète et rien
+  d'autre : c'est le choix confortable, pas le choix fort.
+- **Des jambes, où qu'elles soient, donnent un moyen de se déplacer** : au minimum un saut, souvent
+  le drapeau `agile` (arrêts et demi-tours nets, comme en marchant). L'emplacement Jambes donne le
+  meilleur saut et la station debout, sans rien d'autre.
+- L'emplacement « naturel » est donc le plus propre, jamais le plus puissant.
+
+Un test vérifie ces deux garanties pour les six emplacements.
+
+### Stature
+
+Chaque greffe compte pour la stature du corps : saine 1, vigoureuse 2, nécrosée 0, +1 si dorée.
+La stature ajoute des PV et des dégâts, agrandit le corps à l'écran et allonge sa boîte de
+collision debout (`tuning.stature.*`). Un corps de belles greffes devient visiblement plus grand
+et plus fort ; un corps de greffes pourries reste chétif.
 
 ### Issue d'une greffe
 
@@ -153,6 +175,12 @@ Attendus du brief, et où ils vivent :
 | Esquive avec invulnérabilité | état `dodge` | `dodge.*` |
 | Fenêtres d'annulation | `cancelFrom` par attaque : à partir de cette image, esquive, saut ou attaque en tampon annulent la récupération | `attacks.json` |
 | Manette et clavier | `src/game/input.ts` | — |
+| Combo en trois temps | les attaques physiques s'enchaînent si le même bouton est repressé à temps ; le troisième coup est une finition (`combo` dans `attacks.json`) | `combat.comboWindowFrames` |
+| Attaque maintenue | active tant que le bouton est tenu, touche à chaque tic, puis recharge en proportion du temps tenu (`channel` dans `attacks.json`) | `maxFrames`, `tickFrames`, `cooldownPerFrame` |
+
+Principe de design des attaques : **physique = peu de temps mort, récompensé par le combo** ;
+**souffle, rayon, crachat = puissant mais maintenu, puis temps de recharge**. Le Regard est le
+premier exemple d'attaque maintenue ; une gueule qui crache du feu suivra ce modèle.
 
 Une attaque (`attacks.json`) se lit comme dans un jeu de combat : `startup` (préparation),
 `active` (la hitbox existe), `recovery` (récupération), en images à 60/s.
@@ -257,8 +285,20 @@ Toutes en configuration, toutes à valider :
 | Mort du joueur | la salle recommence, corps et inventaire perdus | — |
 | Esquive | disponible dès le départ, même en boule | `tuning.dodge.*` |
 | Ennemi doré | PV, dégâts et vitesse multipliés | `tuning.golden.*` |
+| Cinématique d'ouverture | jouée une fois au lancement, pas après une mort ; passable | `tuning.intro.enabled`, `?nointro` |
+| Croissance du corps | stature = somme des greffes saines, vigoureuses, dorées | `tuning.stature.*` |
 | Écholocalisation | onde périodique émise par le glob ; les chocs en émettent aussi | `tuning.echo.*` |
 
 ## 9. Questions ouvertes
 
 Voir le compte rendu de livraison ; les décisions prises sont reportées ici.
+
+Ouvertes après la livraison « combos, stature, cinématique » :
+
+- Texte de la cinématique : la phrase sur le Roi (« Là-haut, le Roi, touché par la grâce dorée,
+  mange et jette ses restes. ») et l'idée que la fosse est son puits à restes sont des
+  propositions, à valider.
+- Barème de stature (1 / 2 / 0, +1 doré) et plafonds : valeurs par défaut, à régler en jouant.
+- Faut-il un corps greffé sans yeux moins aveugle (vue trouble de base) ? Non implémenté : toute
+  greffe d'yeux donne déjà une vue utilisable.
+- Monde 1 : biome, ennemis, boss, nouveaux éléments, horloge. Proposition à écrire avant de coder.

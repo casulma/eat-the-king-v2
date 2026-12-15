@@ -68,7 +68,10 @@ export interface GlobPose {
   sx: number;
   sy: number;
   hurt: boolean;
-  attack: { button: Button; phase: 'startup' | 'active' | 'recovery'; k: number } | null;
+  /** `step` is the position in a combo: 0, 1, then 2 for the finisher. */
+  attack: { button: Button; phase: 'startup' | 'active' | 'recovery'; k: number; step: number } | null;
+  /** Stature: a body of good grafts is drawn larger, from the feet up. */
+  scale: number;
 }
 
 /** Anchor points of the humanoid body for one frame. Every graft is drawn relative to these. */
@@ -110,9 +113,15 @@ function rigOf(p: GlobPose): Rig {
   };
 }
 
-function swing(r: Rig, button: Button): { phase: 'startup' | 'active' | 'recovery' | 'none'; k: number } {
+function swing(r: Rig, button: Button): { phase: 'startup' | 'active' | 'recovery' | 'none'; k: number; step: number } {
   const a = r.p.attack;
-  return a && a.button === button ? a : { phase: 'none', k: 0 };
+  return a && a.button === button ? a : { phase: 'none', k: 0, step: 0 };
+}
+function oval(ctx: Ctx, color: string, x: number, y: number, rx: number, ry: number, rot = 0): void {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.ellipse(x, y, Math.max(0.3, rx), Math.max(0.3, ry), rot, 0, Math.PI * 2);
+  ctx.fill();
 }
 
 type GraftPainter = (ctx: Ctx, s: Shades, r: Rig, gold: boolean, dead: boolean, big: number) => void;
@@ -150,7 +159,7 @@ const PAINTERS: Record<string, GraftPainter> = {
       line(ctx, s.l, 1.3, [kx, ky, tx, ty]);
     }
   },
-  'legs:arms': (ctx, s, r, _g, dead, big) => {
+  'legs:arms': (ctx, s, r, gold, dead, big) => {
     const sw = swing(r, 'attack');
     const f = r.f;
     const reach = (sw.phase === 'active' ? 19 : sw.phase === 'startup' ? 4 : 9) * big;
@@ -158,9 +167,10 @@ const PAINTERS: Record<string, GraftPainter> = {
     const ey = sw.phase === 'active' ? r.sy + 2 : sw.phase === 'startup' ? r.sy - 5 : r.sy + 6 + (dead ? 3 : 0);
     const tx = r.sx + f * reach;
     const ty = sw.phase === 'active' ? r.sy + 3 : r.sy + 11;
-    line(ctx, INK, 5, [r.sx, r.sy, ex, ey, tx, ty]);
-    line(ctx, s.m, 3, [r.sx, r.sy, ex, ey]);
+    line(ctx, INK, 5.4, [r.sx, r.sy, ex, ey, tx, ty]);
+    line(ctx, fleshOf(s, gold, dead), 3.6, [r.sx, r.sy, ex, ey]);
     line(ctx, s.l, 2.2, [ex, ey, tx, ty]);
+    disc(ctx, s.m, ex, ey, 1.6);
     for (const k of [-2, 0, 2]) line(ctx, s.l, 1.2, [tx, ty, tx + f * 4, ty + k]);
   },
   'legs:torso': (ctx, s, r, _g, dead, big) => {
@@ -173,19 +183,20 @@ const PAINTERS: Record<string, GraftPainter> = {
       line(ctx, s.l, 1, [kx, y - 2 + w, kx + r.f * 2, y + 4 + w]);
     }
   },
-  'legs:legs': (ctx, s, r, _g, dead, big) => {
+  'legs:legs': (ctx, s, r, gold, dead, big) => {
     const p = r.p;
     for (const i of [0, 1]) {
       const hx = r.tx + (i ? 3 : -3);
       const ph = p.stride + i * Math.PI;
       const moving = p.grounded ? 1 : 0;
-      const fx = hx + Math.sin(ph) * 4.5 * moving * r.f + (p.grounded ? 0 : i ? 3 : -2);
+      const fx = hx + Math.sin(ph) * 4.5 * moving + (p.grounded ? 0 : i ? 3 : -2);
       const fy = p.grounded ? r.ground - Math.max(0, Math.cos(ph)) * 3 * moving : r.ground - 4 + i * 2;
       const kx = (hx + fx) / 2 - r.f * (dead ? 0.5 : 3);
       const ky = (r.hip + fy) / 2;
-      line(ctx, INK, 4.4 * big, [hx, r.hip - 1, kx, ky, fx, fy]);
-      line(ctx, s.m, 2.6 * big, [hx, r.hip - 1, kx, ky]);
+      line(ctx, INK, 4.8 * big, [hx, r.hip - 1, kx, ky, fx, fy]);
+      line(ctx, fleshOf(s, gold, dead), 3.2 * big, [hx, r.hip - 1, kx, ky]);
       line(ctx, s.l, 1.8 * big, [kx, ky, fx, fy]);
+      disc(ctx, s.m, kx, ky, 1.5 * big);
       line(ctx, s.l, 1.6, [fx, fy, fx + r.f * 3, fy]);
     }
   },
@@ -310,12 +321,6 @@ const PAINTERS: Record<string, GraftPainter> = {
     poly(ctx, INK, [r.hx, y - 5, x + f * 2, y - rad - 2, x + f * 2, y + rad + 2, r.hx, y + 5]);
     poly(ctx, fleshOf(s, gold, dead), [r.hx + f, y - 4, x, y - rad - 1, x, y + rad + 1, r.hx + f, y + 4]);
     eyeball(ctx, s, x, y, rad, f, 0, dead, gold);
-    if (sw.phase === 'active' && !gold) {
-      ctx.fillStyle = 'rgba(160,106,216,0.55)';
-      ctx.fillRect(Math.min(x, x + f * 46), y - 2, 46, 4);
-      ctx.fillStyle = '#f0ead2';
-      ctx.fillRect(Math.min(x, x + f * 46), y, 46, 1);
-    }
   },
   'eyes:arms': (ctx, s, r, gold, dead, big) => {
     const sw = swing(r, 'attack');
@@ -386,29 +391,53 @@ const PAINTERS: Record<string, GraftPainter> = {
     poly(ctx, s.d, [x, y + 1, x + f * (len - 2), y + 2, x, y + 4]);
     line(ctx, s.l, 1, [x, y - 3, x + f * (len - 2), y]);
   },
-  'carapace:arms': (ctx, s, r, _g, _dead, big) => {
+  // A forearm swollen into a club of flesh: chitin grows over the knuckles in scales, spurs break through.
+  'carapace:arms': (ctx, s, r, gold, dead, big) => {
     const sw = swing(r, 'attack');
     const f = r.f;
-    let mx = r.sx + f * 9;
-    let my = r.sy + 10;
+    const rising = sw.step === 1;
+    const heavy = sw.step === 2;
+    let mx = r.sx + f * 6;
+    let my = r.sy + 12 + Math.sin(r.t / 26) * 0.6;
     if (sw.phase === 'startup') {
-      mx = r.sx - f * 4 + f * sw.k * 2;
-      my = r.sy - 14;
+      mx = rising ? r.sx + f * 1 : r.sx - f * (5 - sw.k * 2);
+      my = rising ? r.sy + 14 : r.sy - 13 - (heavy ? 4 : 0);
     } else if (sw.phase === 'active') {
-      mx = r.sx + f * 16;
-      my = r.sy + 6;
+      mx = r.sx + f * (heavy ? 17 : 15);
+      my = rising ? r.sy - 7 : r.sy + (heavy ? 12 : 6);
     } else if (sw.phase === 'recovery') {
-      mx = r.sx + f * 14;
-      my = r.sy + 11;
+      mx = r.sx + f * (rising ? 10 : 14);
+      my = rising ? r.sy - 10 + sw.k * 12 : r.sy + 11;
     }
-    line(ctx, INK, 5, [r.sx, r.sy, mx, my]);
-    line(ctx, s.d, 3, [r.sx, r.sy, mx, my]);
-    const rr = 6 * big;
-    poly(ctx, INK, [mx - rr - 1, my - rr, mx + rr + 1, my - rr - 1, mx + rr + 2, my + rr, mx - rr, my + rr + 1]);
-    poly(ctx, s.m, [mx - rr, my - rr + 1, mx + rr, my - rr, mx + rr + 1, my + rr - 1, mx - rr + 1, my + rr]);
-    poly(ctx, s.d, [mx - rr + 2, my, mx + rr, my - 1, mx + rr + 1, my + rr - 1, mx - rr + 1, my + rr]);
-    line(ctx, s.l, 1, [mx - rr + 1, my - rr + 2, mx + rr - 1, my - rr + 1]);
-    for (const i of [-1, 1]) poly(ctx, s.l, [mx + f * rr, my + i * 3 - 1, mx + f * rr, my + i * 3 + 2, mx + f * (rr + 4), my + i * 3]);
+    const ex = (r.sx + mx) / 2 - f * 2;
+    const ey = (r.sy + my) / 2 + (my > r.sy ? 1 : -2);
+    const flesh = fleshOf(s, gold, dead);
+    const rr = 5.2 * big * (heavy ? 1.2 : 1);
+    line(ctx, INK, 6.4, [r.sx, r.sy, ex, ey, mx, my]);
+    line(ctx, flesh, 3.6, [r.sx, r.sy, ex, ey]);
+    line(ctx, flesh, 4.8, [ex, ey, mx, my]);
+    if (!gold && !dead) line(ctx, '#a84050', 1.2, [r.sx + f, r.sy - 1, ex + f, ey - 1.5, mx, my - 2]);
+    line(ctx, gold ? s.d : '#4f1622', 0.8, [ex - f, ey + 1, (ex + mx) / 2, (ey + my) / 2 + 2, mx - f * 2, my + 1]);
+    oval(ctx, INK, mx, my, rr + 1.3, rr + 1.1);
+    oval(ctx, flesh, mx, my, rr, rr - 0.2);
+    if (!gold && !dead) oval(ctx, '#cf6f72', mx - f * rr * 0.35, my - rr * 0.4, rr * 0.35, rr * 0.25);
+    // Bone spurs first, so that the scales grow over their roots.
+    for (const a of [-0.9, -0.15, 0.6]) {
+      const ca = Math.cos(a) * f;
+      const sa = Math.sin(a);
+      const bx = mx + ca * (rr - 1);
+      const by = my + sa * (rr - 1);
+      poly(ctx, INK, [bx - sa * 2.2, by + ca * 2.2 * f, bx + sa * 2.2, by - ca * 2.2 * f, mx + ca * (rr + 4.6), my + sa * (rr + 4.6)]);
+      poly(ctx, s.l, [bx - sa * 1.2, by + ca * 1.2 * f, bx + sa * 1.2, by - ca * 1.2 * f, mx + ca * (rr + 3.4), my + sa * (rr + 3.4)]);
+    }
+    for (let i = 0; i < 3; i++) {
+      const px = mx + f * (i * 1.7 - 0.8);
+      const py = my - rr * 0.45 + i * rr * 0.5;
+      const w = rr * (0.62 - i * 0.08);
+      oval(ctx, INK, px, py, w + 0.8, rr * 0.38 + 0.8, f * 0.35);
+      oval(ctx, i === 1 ? s.d : s.m, px, py, w, rr * 0.38, f * 0.35);
+      line(ctx, s.l, 0.8, [px - f * w * 0.6, py - rr * 0.22, px + f * w * 0.5, py - rr * 0.3]);
+    }
   },
   'carapace:torso': (ctx, s, r, _g, _dead, big) => {
     const f = r.f;
@@ -463,7 +492,27 @@ function drawGraft(ctx: Ctx, g: Graft, slot: Slot, r: Rig, pass: Pass): void {
   const base = BASE_SHADES[g.element] ?? BONE;
   const shades = pass === 'gold' ? GOLDS : dead ? ROT : base;
   painter(ctx, shades, r, pass === 'gold', dead && pass !== 'gold', big);
+  // The body's flesh creeps over the root of the graft: a swollen collar and a few veins.
+  const root = ROOT_AT[slot]?.(r);
+  if (pass !== 'flesh' || !root) return;
+  const [x, y, rad, dx, dy] = root;
+  const sick = dead && pass === 'flesh';
+  disc(ctx, INK, x, y, rad + 1);
+  disc(ctx, r.p.hurt ? '#f0ead2' : sick ? ROT.m : '#a84050', x, y, rad);
+  if (r.p.hurt) return;
+  disc(ctx, sick ? ROT.l : '#cf6f72', x - r.f * rad * 0.3, y - rad * 0.35, rad * 0.4);
+  for (const k of [-1, 1]) {
+    line(ctx, sick ? ROT.d : '#7c2433', 0.9, [x, y, x + dx * (rad + 2) - dy * k * 1.5, y + dy * (rad + 2) + dx * k * 1.5, x + dx * (rad + 4.5) - dy * k * 0.5, y + dy * (rad + 4.5) + dx * k * 0.5]);
+  }
 }
+
+/** Where each slot's graft takes root: x, y, radius of the collar, and the direction it grows in. */
+const ROOT_AT: Partial<Record<Slot, (r: Rig) => [number, number, number, number, number]>> = {
+  skull: (r) => [r.hx - r.f * 0.5, r.hy - 3.5, 2.6, 0, -1],
+  jaw: (r) => [r.hx + r.f * 2.5, r.hy + 2.5, 2.2, r.f, 0],
+  arms: (r) => [r.sx, r.sy, 3, r.f * 0.6, 0.8],
+  back: (r) => [r.tx - r.f * 4.5, r.ty - 3, 2.8, -r.f, -0.2],
+};
 
 function fleshBlob(ctx: Ctx, x: number, y: number, rx: number, ry: number, f: number, hurt: boolean): void {
   ctx.fillStyle = INK;
@@ -523,6 +572,21 @@ export function drawGlob(ctx: Ctx, p: GlobPose, opt: GlobOptions): void {
     if (g) drawGraft(ctx, g, opt.only, r, opt.pass);
     return;
   }
+  ctx.save();
+  if (p.scale !== 1) {
+    ctx.translate(p.x, p.ground);
+    ctx.scale(p.scale, p.scale);
+    ctx.translate(-p.x, -p.ground);
+  }
+  try {
+    drawBody(ctx, p, r, opt);
+  } finally {
+    ctx.restore();
+  }
+}
+
+function drawBody(ctx: Ctx, p: GlobPose, r: Rig, opt: GlobOptions): void {
+  const b = p.body;
   if (p.ball) {
     if (opt.pass === 'flesh') drawBall(ctx, p);
     return;
@@ -545,6 +609,8 @@ export function drawGlob(ctx: Ctx, p: GlobPose, opt: GlobOptions): void {
   if (flesh) {
     // Torso, neck and head: the old ball, stretched upright.
     fleshBlob(ctx, r.tx, r.ty, 6.5, r.try, f, p.hurt);
+    // Shoulders and chest thicken as the body grows.
+    if (p.scale > 1.08) fleshBlob(ctx, r.tx + f * 0.5, r.ty - r.try + 4, 5 + (p.scale - 1) * 9, 3.6, f, p.hurt);
     line(ctx, INK, 6, [r.tx + f, r.ty - r.try + 2, r.hx, r.hy + 2]);
     line(ctx, p.hurt ? '#f0ead2' : '#7c2433', 4, [r.tx + f, r.ty - r.try + 2, r.hx, r.hy + 2]);
     if (!p.hurt) {

@@ -117,6 +117,9 @@ export function damagePlayer(
   p.stateFrame = 0;
   p.attack = null;
   p.attackId = null;
+  p.attackButton = null;
+  p.combo.step = 0;
+  p.combo.timer = 0;
   p.jumpCut = false;
   p.iframes = t.player.hurtIframes;
   return true;
@@ -202,7 +205,7 @@ export function resolvePlayerHits(world: World): void {
   if (p.state === 'dead') return;
 
   const a = p.attack;
-  if (p.state === 'attack' && a?.hitbox && p.stateFrame >= a.startup && p.stateFrame < a.startup + a.active) {
+  if (p.state === 'attack' && a?.hitbox && p.stateFrame >= a.startup && (p.activeEnd < 0 || p.stateFrame < p.activeEnd)) {
     const box = hitboxRect(p, p.facing, a.hitbox);
     let connected = false;
     for (const e of [...world.enemies]) {

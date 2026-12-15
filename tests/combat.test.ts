@@ -21,11 +21,12 @@ describe('player attacks', () => {
     setBody(w, { jaw: 'maw', legs: 'legs' });
     const e = dummy(w);
     const bite = w.player.profile.attacks.special!.def;
+    const dealt = Math.round(bite.damage * w.player.profile.stats.damageMult);
     stepWorld(w, input({ special: true }));
     run(w, bite.startup - 1);
     expect(e.hp).toBe(e.maxHp);
     run(w, 1);
-    expect(e.hp).toBe(e.maxHp - bite.damage);
+    expect(e.hp).toBe(e.maxHp - dealt);
     expect(w.hitstop).toBe(bite.hitstop);
     expect(e.state).toBe('hurt');
     expect(e.vx).toBeGreaterThan(0);
@@ -33,7 +34,7 @@ describe('player attacks', () => {
     run(w, bite.hitstop);
     expect(w.frame).toBe(frame); // the world froze
     run(w, 10);
-    expect(e.hp).toBe(e.maxHp - bite.damage); // one hit per swing
+    expect(e.hp).toBe(e.maxHp - dealt); // one hit per swing
   });
 
   it('lunge hits and bounces the glob back', () => {

@@ -1,5 +1,6 @@
 import { addHitstop, centerOf, emit, spawnProjectile } from './combat';
-import { emptyBody, resolveProfile } from './grafts';
+import { getAttack } from './config';
+import { emptyBody, resolveProfile, scaleAttack } from './grafts';
 import { approach, moveAndCollide, DT } from './physics';
 import type { Button, GameConfig, InputFrame, Player, World } from './types';
 
@@ -22,6 +23,10 @@ export function createPlayer(cfg: GameConfig): Player {
     stateFrame: 0,
     attackId: null,
     attack: null,
+    attackButton: null,
+    activeEnd: 0,
+    combo: { button: null, step: 0, timer: 0 },
+    cooldowns: { attack: 0, special: 0 },
     hitIds: [],
     hp: t.maxHp,
     maxHp: t.maxHp,
@@ -40,7 +45,9 @@ export function refreshProfile(world: World): void {
   const p = world.player;
   const t = world.cfg.tuning.player;
   p.profile = resolveProfile(world.cfg, p.body);
-  const h = p.profile.flags.walk ? t.walkHeight : t.height;
+  const st = world.cfg.tuning.stature;
+  const grown = Math.min(st.maxExtraHeight, Math.round(p.profile.stature * st.heightPerPoint));
+  const h = p.profile.flags.walk ? t.walkHeight + grown : t.height;
   p.y += p.h - h;
   p.h = h;
   p.w = t.width;
@@ -52,15 +59,54 @@ function startAttack(world: World, button: Button, input: InputFrame): boolean {
   const p = world.player;
   const entry = p.profile.attacks[button];
   if (!entry) return false;
+  if (p.cooldowns[button] > 0) {
+    p.buffers[button] = 0;
+    return false;
+  }
+  // Pressing the same button again in time walks down the combo chain to its finisher.
+  const chain = entry.def.combo ?? [];
+  let id = entry.id;
+  let def = entry.def;
+  const chained = p.combo.button === button && p.combo.timer > 0 && p.combo.step < chain.length;
+  if (chained) {
+    id = chain[p.combo.step] as string;
+    def = scaleAttack(getAttack(world.cfg, id), entry.scale);
+    p.combo.step++;
+  } else {
+    p.combo.step = 0;
+  }
+  p.combo.button = button;
+  p.combo.timer = 0;
   if (input.moveX !== 0) p.facing = input.moveX > 0 ? 1 : -1;
   p.state = 'attack';
   p.stateFrame = 0;
-  p.attack = entry.def;
-  p.attackId = entry.id;
+  p.attack = def;
+  p.attackId = id;
+  p.attackButton = button;
+  p.activeEnd = def.channel ? -1 : def.startup + def.active;
   p.hitIds = [];
   p.buffers[button] = 0;
   p.jumpCut = false;
   return true;
+}
+
+/** Where the current attack is in its startup / active / recovery. */
+export function attackPhase(p: Player): { phase: 'startup' | 'active' | 'recovery'; k: number } | null {
+  const a = p.attack;
+  if (p.state !== 'attack' || !a) return null;
+  const f = p.stateFrame;
+  if (f < a.startup) return { phase: 'startup', k: f / Math.max(1, a.startup) };
+  if (p.activeEnd < 0 || f < p.activeEnd) return { phase: 'active', k: p.activeEnd < 0 ? 0 : (f - a.startup) / Math.max(1, a.active) };
+  return { phase: 'recovery', k: (f - p.activeEnd) / Math.max(1, a.recovery) };
+}
+
+function endAttack(world: World): void {
+  const p = world.player;
+  p.state = 'free';
+  p.attack = null;
+  p.attackId = null;
+  p.attackButton = null;
+  p.combo.timer = world.cfg.tuning.combat.comboWindowFrames;
 }
 
 function startDodge(world: World, input: InputFrame): boolean {
@@ -71,6 +117,7 @@ function startDodge(world: World, input: InputFrame): boolean {
   p.stateFrame = 0;
   p.attack = null;
   p.attackId = null;
+  p.attackButton = null;
   p.hitIds = [];
   p.buffers.dodge = 0;
   p.jumpCut = false;
@@ -98,11 +145,7 @@ function tryJump(world: World): boolean {
   p.coyote = 0;
   p.jumpCut = true;
   p.buffers.jump = 0;
-  if (p.state === 'attack') {
-    p.state = 'free';
-    p.attack = null;
-    p.attackId = null;
-  }
+  if (p.state === 'attack') endAttack(world);
   const c = centerOf(p);
   emit(world, { type: 'jump', x: c.x, y: p.y + p.h });
   return true;
@@ -131,8 +174,11 @@ export function updatePlayer(world: World, input: InputFrame): void {
   if (p.iframes > 0) p.iframes--;
   if (p.dodgeCooldown > 0) p.dodgeCooldown--;
   if (p.coyote > 0) p.coyote--;
+  if (p.cooldowns.attack > 0) p.cooldowns.attack--;
+  if (p.cooldowns.special > 0) p.cooldowns.special--;
+  if (p.state !== 'attack' && p.combo.timer > 0 && --p.combo.timer === 0) p.combo.step = 0;
 
-  const walking = p.profile.flags.walk;
+  const walking = p.profile.flags.walk || p.profile.flags.agile;
   const move = walking ? t.walk : t.roll;
   let control = 0;
   let forcedVx: number | null = null;
@@ -164,12 +210,26 @@ export function updatePlayer(world: World, input: InputFrame): void {
         }
         if (a.projectile) spawnProjectile(world, 'player', c, { x: p.facing, y: 0 }, a, Math.round(a.damage * p.profile.stats.damageMult));
       }
-      const total = a.startup + a.active + a.recovery;
-      if (p.stateFrame >= (a.cancelFrom ?? total) && tryActions(world, input)) break;
-      if (p.stateFrame >= total) {
-        p.state = 'free';
-        p.attack = null;
-        p.attackId = null;
+      // A held attack lasts as long as its button, up to a limit, then must cool down.
+      if (a.channel && p.activeEnd < 0 && p.stateFrame >= a.startup) {
+        const held = p.stateFrame - a.startup;
+        const pressed = p.attackButton ? input[p.attackButton] : false;
+        if ((!pressed && held >= a.active) || held >= a.channel.maxFrames) {
+          p.activeEnd = p.stateFrame;
+          if (p.attackButton) p.cooldowns[p.attackButton] = Math.round(held * a.channel.cooldownPerFrame);
+        } else if (held > 0 && held % a.channel.tickFrames === 0) {
+          p.hitIds = [];
+        }
+      }
+      if (p.activeEnd >= 0) {
+        const total = p.activeEnd + a.recovery;
+        const cancelAt = a.channel ? p.activeEnd + Math.ceil(a.recovery / 2) : (a.cancelFrom ?? total);
+        if (p.stateFrame >= cancelAt) {
+          // The combo window opens with the cancel window, so that a chained press continues it.
+          p.combo.timer = Math.max(p.combo.timer, 1);
+          if (tryActions(world, input)) break;
+        }
+        if (p.stateFrame >= total) endAttack(world);
       }
       break;
     }

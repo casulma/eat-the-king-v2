@@ -1,6 +1,6 @@
 import { getAttack } from './config';
 import { FLAGS, MULT_STATS, SLOTS, STATS } from './types';
-import type { Body, BodyProfile, Effect, GameConfig, Graft, GraftCell, Slot } from './types';
+import type { AttackDef, Body, BodyProfile, Effect, GameConfig, Graft, GraftCell, Slot } from './types';
 
 export function emptyBody(): Body {
   return { skull: null, jaw: null, arms: null, torso: null, legs: null, back: null };
@@ -63,7 +63,7 @@ export function describeCell(cfg: GameConfig, graft: Graft, slot: Slot): { name:
 export function resolveProfile(cfg: GameConfig, body: Body): BodyProfile {
   const stats = Object.fromEntries(STATS.map((s) => [s, MULT_STATS.includes(s) ? 1 : 0])) as BodyProfile['stats'];
   const flags = Object.fromEntries(FLAGS.map((f) => [f, false])) as BodyProfile['flags'];
-  const profile: BodyProfile = { stats, flags, vision: [], fullVision: false, attacks: {} };
+  const profile: BodyProfile = { stats, flags, vision: [], fullVision: false, attacks: {}, stature: 0, scale: 1 };
 
   const effects: Effect[] = [...cfg.grafts.base];
   for (const slot of SLOTS) {
@@ -89,13 +89,25 @@ export function resolveProfile(cfg: GameConfig, body: Body): BodyProfile {
         {
           const def = getAttack(cfg, e.attack);
           const scale = e.scale ?? 1;
-          profile.attacks[e.button] = {
-            id: e.attack,
-            def: scale === 1 ? def : { ...def, damage: Math.max(1, Math.round(def.damage * scale)) },
-          };
+          profile.attacks[e.button] = { id: e.attack, def: scaleAttack(def, scale), scale };
         }
         break;
     }
   }
+  // A body made of grafts that took well grows taller and stronger.
+  const st = cfg.tuning.stature;
+  for (const slot of SLOTS) {
+    const graft = body[slot];
+    if (!graft) continue;
+    const k = efficiencyOf(cfg, graft);
+    profile.stature += (k < 1 ? 0 : k > 1 ? 2 : 1) + (graft.golden ? 1 : 0);
+  }
+  stats.maxHpBonus += profile.stature * st.hpPerPoint;
+  stats.damageMult *= 1 + profile.stature * st.damagePerPoint;
+  profile.scale = Math.min(st.maxScale, 1 + profile.stature * st.scalePerPoint);
   return profile;
+}
+
+export function scaleAttack(def: AttackDef, scale: number): AttackDef {
+  return scale === 1 ? def : { ...def, damage: Math.max(1, Math.round(def.damage * scale)) };
 }

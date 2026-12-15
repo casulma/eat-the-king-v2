@@ -173,18 +173,24 @@
       "cells": {
         "skull": {
           "name": "Couronne de pattes",
-          "desc": "Des pattes tâtent le noir autour de vous. Résiste un peu au recul.",
+          "desc": "Des pattes tâtent le noir et vous portent : petit saut, cercle de vision, moins de recul.",
           "effects": [
             {
               "type": "vision",
               "mode": "radius",
-              "radius": 70
+              "radius": 95
             },
             {
               "type": "stat",
               "stat": "knockbackResist",
               "op": "add",
               "value": 0.2
+            },
+            {
+              "type": "stat",
+              "stat": "jumpPower",
+              "op": "max",
+              "value": 0.55
             }
           ],
           "golden": {
@@ -193,19 +199,25 @@
               {
                 "type": "vision",
                 "mode": "radius",
-                "radius": 110
+                "radius": 140
               }
             ]
           }
         },
         "jaw": {
           "name": "Mandibules-pattes",
-          "desc": "Bond plongeant (spécial).",
+          "desc": "Bond plongeant (spécial). Les mandibules vous propulsent : petit saut.",
           "effects": [
             {
               "type": "attack",
               "button": "special",
               "attack": "pounce"
+            },
+            {
+              "type": "stat",
+              "stat": "jumpPower",
+              "op": "max",
+              "value": 0.5
             }
           ],
           "golden": {
@@ -221,12 +233,22 @@
         },
         "arms": {
           "name": "Bras-pattes",
-          "desc": "Ruade : peu de dégâts, énorme recul.",
+          "desc": "Ruade en trois temps. Vous galopez sur les poings : agile, saut moyen.",
           "effects": [
             {
               "type": "attack",
               "button": "attack",
               "attack": "kick"
+            },
+            {
+              "type": "flag",
+              "flag": "agile"
+            },
+            {
+              "type": "stat",
+              "stat": "jumpPower",
+              "op": "max",
+              "value": 0.7
             }
           ],
           "golden": {
@@ -242,13 +264,23 @@
         },
         "torso": {
           "name": "Thorax à pattes",
-          "desc": "Court plus vite, tient mieux debout.",
+          "desc": "Vous détalez à ras de terre : très rapide, agile, saut moyen.",
           "effects": [
+            {
+              "type": "flag",
+              "flag": "agile"
+            },
             {
               "type": "stat",
               "stat": "moveSpeedMult",
               "op": "mul",
-              "value": 1.22
+              "value": 1.25
+            },
+            {
+              "type": "stat",
+              "stat": "jumpPower",
+              "op": "max",
+              "value": 0.75
             },
             {
               "type": "stat",
@@ -271,7 +303,7 @@
         },
         "legs": {
           "name": "Jambes",
-          "desc": "Marche et saut.",
+          "desc": "Debout : marche et grand saut.",
           "effects": [
             {
               "type": "flag",
@@ -304,13 +336,17 @@
         },
         "back": {
           "name": "Pattes dorsales",
-          "desc": "Petit saut même sans jambes. +1 saut aérien.",
+          "desc": "Démarche d'araignée : agile, bon saut, +1 saut aérien.",
           "effects": [
+            {
+              "type": "flag",
+              "flag": "agile"
+            },
             {
               "type": "stat",
               "stat": "jumpPower",
               "op": "max",
-              "value": 0.6
+              "value": 0.85
             },
             {
               "type": "stat",
@@ -365,7 +401,7 @@
         },
         "jaw": {
           "name": "Gueule",
-          "desc": "Morsure (spécial). Dévore vite.",
+          "desc": "Morsure en trois temps (spécial). Dévore vite.",
           "effects": [
             {
               "type": "attack",
@@ -390,7 +426,7 @@
         },
         "arms": {
           "name": "Bras-gueules",
-          "desc": "Morsure à allonge qui soigne. Dévore vite.",
+          "desc": "Morsures à allonge qui soignent, en trois temps. Dévore vite.",
           "effects": [
             {
               "type": "attack",
@@ -501,7 +537,7 @@
       "cells": {
         "skull": {
           "name": "Yeux",
-          "desc": "Vision complète.",
+          "desc": "Vision complète, et rien d'autre.",
           "effects": [
             {
               "type": "vision",
@@ -520,7 +556,7 @@
         },
         "jaw": {
           "name": "Regard",
-          "desc": "Un œil à la place de la bouche : son regard sidère (spécial). Vision en cône.",
+          "desc": "Un œil à la place de la bouche : maintenez pour sidérer (spécial). Large cône de vision.",
           "effects": [
             {
               "type": "attack",
@@ -530,8 +566,13 @@
             {
               "type": "vision",
               "mode": "cone",
-              "range": 150,
-              "halfAngleDeg": 28
+              "range": 260,
+              "halfAngleDeg": 40
+            },
+            {
+              "type": "vision",
+              "mode": "radius",
+              "radius": 60
             }
           ],
           "golden": {
@@ -547,7 +588,7 @@
         },
         "arms": {
           "name": "Yeux-pédoncules",
-          "desc": "Tir de larme à distance. Vision en cône vers l'avant.",
+          "desc": "Tir de larme à distance. Long cône de vision vers l'avant.",
           "effects": [
             {
               "type": "attack",
@@ -557,8 +598,13 @@
             {
               "type": "vision",
               "mode": "cone",
-              "range": 230,
-              "halfAngleDeg": 32
+              "range": 300,
+              "halfAngleDeg": 36
+            },
+            {
+              "type": "vision",
+              "mode": "radius",
+              "radius": 60
             }
           ],
           "golden": {
@@ -572,20 +618,20 @@
               {
                 "type": "vision",
                 "mode": "cone",
-                "range": 280,
-                "halfAngleDeg": 45
+                "range": 340,
+                "halfAngleDeg": 50
               }
             ]
           }
         },
         "torso": {
           "name": "Torse aux cent yeux",
-          "desc": "Vision en cercle. Voit venir les attaques de l'esprit.",
+          "desc": "Grand cercle de vision. Voit venir les attaques de l'esprit.",
           "effects": [
             {
               "type": "vision",
               "mode": "radius",
-              "radius": 120
+              "radius": 190
             },
             {
               "type": "stat",
@@ -600,19 +646,24 @@
               {
                 "type": "vision",
                 "mode": "radius",
-                "radius": 170
+                "radius": 260
               }
             ]
           }
         },
         "legs": {
           "name": "Yeux plantaires",
-          "desc": "Vision au ras du sol. Voit ce que contiennent les cadavres.",
+          "desc": "Voit tout ce qui touche le sol, et ce que contiennent les cadavres.",
           "effects": [
             {
               "type": "vision",
               "mode": "band",
-              "height": 34
+              "height": 60
+            },
+            {
+              "type": "vision",
+              "mode": "radius",
+              "radius": 70
             },
             {
               "type": "flag",
@@ -625,19 +676,19 @@
               {
                 "type": "vision",
                 "mode": "band",
-                "height": 70
+                "height": 110
               }
             ]
           }
         },
         "back": {
           "name": "Yeux dorsaux",
-          "desc": "Vision en cercle proche. Coups de dos réduits.",
+          "desc": "Cercle de vision moyen. Coups de dos fortement réduits.",
           "effects": [
             {
               "type": "vision",
               "mode": "radius",
-              "radius": 75
+              "radius": 140
             },
             {
               "type": "stat",
@@ -652,7 +703,7 @@
               {
                 "type": "vision",
                 "mode": "radius",
-                "radius": 120
+                "radius": 200
               },
               {
                 "type": "stat",
@@ -711,7 +762,7 @@
         },
         "jaw": {
           "name": "Bec de chitine",
-          "desc": "Coup de bec très rapide (spécial).",
+          "desc": "Coups de bec très rapides, en trois temps (spécial).",
           "effects": [
             {
               "type": "attack",
@@ -732,7 +783,7 @@
         },
         "arms": {
           "name": "Masses de chitine",
-          "desc": "Coup lent, gros dégâts.",
+          "desc": "Coups lents et lourds, en trois temps.",
           "effects": [
             {
               "type": "attack",

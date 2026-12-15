@@ -66,6 +66,10 @@ export interface AttackDef {
   /** 0..1 share of horizontal control kept during the attack. */
   moveControl?: number;
   healOnHit?: number;
+  /** Attacks chained when the same button is pressed again in time: the last is a finisher. */
+  combo?: string[];
+  /** Held attack: stays active while the button is held, hits every tick, then cools down. */
+  channel?: { maxFrames: number; tickFrames: number; cooldownPerFrame: number };
   type: DamageType;
 }
 export type AttackEntry = Partial<AttackDef> & { extends?: string };
@@ -108,7 +112,7 @@ export const STATS = [
 /** Stats that multiply: their neutral value is 1. */
 export const MULT_STATS: readonly string[] = ['moveSpeedMult', 'damageMult', 'damageTakenMult'];
 export type StatId = (typeof STATS)[number];
-export const FLAGS = ['walk', 'devour', 'seeLoot'] as const;
+export const FLAGS = ['walk', 'agile', 'devour', 'seeLoot'] as const;
 export type FlagId = (typeof FLAGS)[number];
 
 export type VisionSource =
@@ -179,7 +183,11 @@ export interface BodyProfile {
   flags: Record<FlagId, boolean>;
   vision: VisionSource[];
   fullVision: boolean;
-  attacks: Partial<Record<Button, { id: string; def: AttackDef }>>;
+  attacks: Partial<Record<Button, { id: string; def: AttackDef; scale: number }>>;
+  /** Quality of the whole body: healthy, thriving and golden grafts make the body grow. */
+  stature: number;
+  /** Visual scale derived from stature. */
+  scale: number;
 }
 
 export interface InputFrame {
@@ -213,6 +221,11 @@ export interface Player extends Rect {
   stateFrame: number;
   attackId: string | null;
   attack: AttackDef | null;
+  attackButton: Button | null;
+  /** Frame at which the active phase ends; -1 while a held attack is still held. */
+  activeEnd: number;
+  combo: { button: Button | null; step: number; timer: number };
+  cooldowns: Record<Button, number>;
   /** Ids already hit by the current attack or dodge. */
   hitIds: number[];
   hp: number;
