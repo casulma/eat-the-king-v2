@@ -1,0 +1,29 @@
+{
+  "player": { "maxHp": 100, "width": 14, "height": 14, "walkHeight": 20, "hurtFrames": 14, "hurtIframes": 45 },
+  "gravity": { "rise": 1500, "fall": 2100, "maxFall": 520 },
+  "roll": { "maxSpeed": 135, "accel": 380, "friction": 260, "airAccel": 160 },
+  "walk": { "maxSpeed": 120, "accel": 1400, "friction": 1800, "airAccel": 900 },
+  "air": { "drag": 60 },
+  "jump": { "speed": 430, "cutMult": 0.45, "coyoteFrames": 6, "airJumpMult": 0.85 },
+  "input": { "bufferFrames": 7 },
+  "dodge": { "frames": 16, "iframes": 12, "speed": 260, "cooldownFrames": 24 },
+  "combat": {
+    "hitstopMult": 1,
+    "enemyHurtFrames": 16,
+    "enemyFriction": 700,
+    "contactTickFrames": 20,
+    "stompBounce": 280,
+    "maxDamageReduction": 0.85
+  },
+  "eat": { "absorbSeconds": 2.5, "devourSeconds": 0.45, "heal": 8 },
+  "drops": {
+    "baseChance": 0.45,
+    "goldenEnemyChance": 0.8,
+    "goldenGraftChance": 0.06,
+    "goldenGraftChanceFromGolden": 0.5
+  },
+  "vat": { "interactRange": 26, "randomRewardIchor": 15, "randomRewardHeal": 20, "replacedGraftReturns": false },
+  "golden": { "enemyHpMult": 1.6, "enemyDamageMult": 1.3, "enemySpeedMult": 1.15 },
+  "room": { "carcassFallSeconds": 2.5, "respawnSeconds": 6, "restartSeconds": 2.5 },
+  "echo": { "periodSeconds": 1.3, "speed": 260, "maxRadius": 300, "fadeSeconds": 1.6, "eventRadius": 110 }
+}

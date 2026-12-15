@@ -1,0 +1,155 @@
+{
+  "slots": { "head": "Tête", "arms": "Bras", "legs": "Jambes", "back": "Dos" },
+  "base": [{ "type": "attack", "button": "attack", "attack": "lunge" }],
+  "elements": {
+    "legs": {
+      "name": "Jambes",
+      "cells": {
+        "head": {
+          "name": "Pattes crâniennes", "desc": "Bond plongeant (spécial).",
+          "effects": [{ "type": "attack", "button": "special", "attack": "pounce" }],
+          "golden": { "desc": "Bond plus vif et plus fort.", "effects": [{ "type": "attack", "button": "special", "attack": "pounce_golden" }] }
+        },
+        "arms": {
+          "name": "Bras-pattes", "desc": "Ruade : peu de dégâts, énorme recul.",
+          "effects": [{ "type": "attack", "button": "attack", "attack": "kick" }],
+          "golden": { "desc": "Ruade encore plus violente.", "effects": [{ "type": "attack", "button": "attack", "attack": "kick_golden" }] }
+        },
+        "legs": {
+          "name": "Jambes", "desc": "Marche et saut.",
+          "effects": [
+            { "type": "flag", "flag": "walk" },
+            { "type": "stat", "stat": "jumpPower", "op": "max", "value": 1 }
+          ],
+          "golden": { "desc": "Plus rapide, saute plus haut.", "effects": [
+            { "type": "stat", "stat": "jumpPower", "op": "max", "value": 1.15 },
+            { "type": "stat", "stat": "moveSpeedMult", "op": "mul", "value": 1.15 }
+          ] }
+        },
+        "back": {
+          "name": "Pattes dorsales", "desc": "Petit saut même sans jambes. +1 saut aérien.",
+          "effects": [
+            { "type": "stat", "stat": "jumpPower", "op": "max", "value": 0.6 },
+            { "type": "stat", "stat": "airJumps", "op": "add", "value": 1 }
+          ],
+          "golden": { "desc": "+2 sauts aériens.", "effects": [{ "type": "stat", "stat": "airJumps", "op": "add", "value": 1 }] }
+        }
+      }
+    },
+    "maw": {
+      "name": "Gueule",
+      "cells": {
+        "head": {
+          "name": "Gueule", "desc": "Morsure (spécial). Dévore vite.",
+          "effects": [
+            { "type": "attack", "button": "special", "attack": "bite" },
+            { "type": "flag", "flag": "devour" }
+          ],
+          "golden": { "desc": "Morsure plus forte, qui soigne.", "effects": [{ "type": "attack", "button": "special", "attack": "bite_golden" }] }
+        },
+        "arms": {
+          "name": "Bras-gueules", "desc": "Morsure à allonge qui soigne. Dévore vite.",
+          "effects": [
+            { "type": "attack", "button": "attack", "attack": "arm_bite" },
+            { "type": "flag", "flag": "devour" }
+          ],
+          "golden": { "desc": "Plus de dégâts, plus de soin.", "effects": [{ "type": "attack", "button": "attack", "attack": "arm_bite_golden" }] }
+        },
+        "legs": {
+          "name": "Gueule ventrale", "desc": "Blesse ce qu'elle piétine. Dévore vite.",
+          "effects": [
+            { "type": "stat", "stat": "contactDamage", "op": "add", "value": 5 },
+            { "type": "flag", "flag": "devour" }
+          ],
+          "golden": { "desc": "Piétinement plus cruel.", "effects": [{ "type": "stat", "stat": "contactDamage", "op": "add", "value": 4 }] }
+        },
+        "back": {
+          "name": "Gueule dorsale", "desc": "Mord ceux qui vous frappent au corps à corps. Dévore vite.",
+          "effects": [
+            { "type": "stat", "stat": "thorns", "op": "add", "value": 10 },
+            { "type": "flag", "flag": "devour" }
+          ],
+          "golden": { "desc": "Riposte plus forte.", "effects": [{ "type": "stat", "stat": "thorns", "op": "add", "value": 8 }] }
+        }
+      }
+    },
+    "eyes": {
+      "name": "Yeux",
+      "cells": {
+        "head": {
+          "name": "Yeux", "desc": "Vision complète.",
+          "effects": [{ "type": "vision", "mode": "full" }],
+          "golden": { "desc": "Voit aussi ce que contiennent les cadavres.", "effects": [{ "type": "flag", "flag": "seeLoot" }] }
+        },
+        "arms": {
+          "name": "Yeux-pédoncules", "desc": "Tir de larme à distance. Vision en cône vers l'avant.",
+          "effects": [
+            { "type": "attack", "button": "attack", "attack": "tear" },
+            { "type": "vision", "mode": "cone", "range": 230, "halfAngleDeg": 32 }
+          ],
+          "golden": { "desc": "Larme perforante, cône plus large.", "effects": [
+            { "type": "attack", "button": "attack", "attack": "tear_golden" },
+            { "type": "vision", "mode": "cone", "range": 280, "halfAngleDeg": 45 }
+          ] }
+        },
+        "legs": {
+          "name": "Yeux plantaires", "desc": "Vision au ras du sol. Voit ce que contiennent les cadavres.",
+          "effects": [
+            { "type": "vision", "mode": "band", "height": 34 },
+            { "type": "flag", "flag": "seeLoot" }
+          ],
+          "golden": { "desc": "Bande de vision plus haute.", "effects": [{ "type": "vision", "mode": "band", "height": 70 }] }
+        },
+        "back": {
+          "name": "Yeux dorsaux", "desc": "Vision en cercle proche. Coups de dos réduits.",
+          "effects": [
+            { "type": "vision", "mode": "radius", "radius": 85 },
+            { "type": "stat", "stat": "rearGuard", "op": "add", "value": 0.4 }
+          ],
+          "golden": { "desc": "Cercle plus large, dos mieux gardé.", "effects": [
+            { "type": "vision", "mode": "radius", "radius": 130 },
+            { "type": "stat", "stat": "rearGuard", "op": "add", "value": 0.2 }
+          ] }
+        }
+      }
+    },
+    "carapace": {
+      "name": "Carapace",
+      "cells": {
+        "head": {
+          "name": "Casque de chitine", "desc": "Protection physique et psychique.",
+          "effects": [
+            { "type": "stat", "stat": "armor", "op": "add", "value": 0.3 },
+            { "type": "stat", "stat": "psychicResist", "op": "add", "value": 0.5 }
+          ],
+          "golden": { "desc": "Protection accrue, +20 PV.", "effects": [
+            { "type": "stat", "stat": "armor", "op": "add", "value": 0.1 },
+            { "type": "stat", "stat": "psychicResist", "op": "add", "value": 0.2 },
+            { "type": "stat", "stat": "maxHpBonus", "op": "add", "value": 20 }
+          ] }
+        },
+        "arms": {
+          "name": "Masses de chitine", "desc": "Coup lent, gros dégâts.",
+          "effects": [{ "type": "attack", "button": "attack", "attack": "mace" }],
+          "golden": { "desc": "Plus rapide, plus lourd.", "effects": [{ "type": "attack", "button": "attack", "attack": "mace_golden" }] }
+        },
+        "legs": {
+          "name": "Sabots de chitine", "desc": "Piétine en retombant. Résiste au recul.",
+          "effects": [
+            { "type": "stat", "stat": "stompDamage", "op": "add", "value": 14 },
+            { "type": "stat", "stat": "knockbackResist", "op": "add", "value": 0.5 }
+          ],
+          "golden": { "desc": "Piétinement plus lourd.", "effects": [{ "type": "stat", "stat": "stompDamage", "op": "add", "value": 10 }] }
+        },
+        "back": {
+          "name": "Dos blindé", "desc": "Coups de dos réduits. L'esquive blesse.",
+          "effects": [
+            { "type": "stat", "stat": "rearGuard", "op": "add", "value": 0.6 },
+            { "type": "stat", "stat": "dodgeDamage", "op": "add", "value": 10 }
+          ],
+          "golden": { "desc": "Esquive plus meurtrière.", "effects": [{ "type": "stat", "stat": "dodgeDamage", "op": "add", "value": 8 }] }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,276 @@
+import type tuningJson from '../data/tuning.json';
+
+export type Tuning = typeof tuningJson;
+
+export interface Vec {
+  x: number;
+  y: number;
+}
+export interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export const SLOTS = ['head', 'arms', 'legs', 'back'] as const;
+export type Slot = (typeof SLOTS)[number];
+export type ElementId = string;
+export type DamageType = 'physical' | 'psychic';
+export type Button = 'attack' | 'special';
+
+export interface Graft {
+  element: ElementId;
+  golden: boolean;
+}
+export type Body = Record<Slot, Graft | null>;
+
+/** Hitbox relative to the owner's center, written for an owner facing right. */
+export interface HitboxDef {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+export interface ProjectileDef {
+  speed: number;
+  lifeFrames: number;
+  w: number;
+  h: number;
+  pierce: boolean;
+}
+/** Frame data of an attack, at 60 frames per second. */
+export interface AttackDef {
+  name: string;
+  startup: number;
+  active: number;
+  recovery: number;
+  /** From this frame on, a buffered dodge, jump or attack cancels the recovery. */
+  cancelFrom?: number;
+  hitbox?: HitboxDef;
+  projectile?: ProjectileDef;
+  damage: number;
+  knockback: Vec;
+  hitstop: number;
+  hitstun?: number;
+  /** Velocity given to the attacker when the active frames start. */
+  impulse?: Vec;
+  /** Velocity given to the attacker when the attack connects. */
+  recoil?: Vec;
+  /** 0..1 share of horizontal control kept during the attack. */
+  moveControl?: number;
+  healOnHit?: number;
+  type: DamageType;
+}
+export type AttackEntry = Partial<AttackDef> & { extends?: string };
+
+export interface EnemyDef {
+  name: string;
+  ai: 'carcass' | 'melee' | 'ranged';
+  hp: number;
+  w: number;
+  h: number;
+  speed?: number;
+  aggroRange?: number;
+  attackRange?: number;
+  keepAway?: number;
+  cooldownFrames?: number;
+  attack?: AttackDef;
+  guaranteed?: ElementId[];
+  dropTable?: Record<ElementId, number>;
+}
+
+export const STATS = [
+  'jumpPower',
+  'airJumps',
+  'moveSpeedMult',
+  'armor',
+  'psychicResist',
+  'rearGuard',
+  'thorns',
+  'contactDamage',
+  'knockbackResist',
+  'stompDamage',
+  'dodgeDamage',
+  'maxHpBonus',
+] as const;
+export type StatId = (typeof STATS)[number];
+export const FLAGS = ['walk', 'devour', 'seeLoot'] as const;
+export type FlagId = (typeof FLAGS)[number];
+
+export type VisionSource =
+  | { mode: 'full' }
+  | { mode: 'radius'; radius: number }
+  | { mode: 'cone'; range: number; halfAngleDeg: number }
+  | { mode: 'band'; height: number };
+
+export type Effect =
+  | { type: 'stat'; stat: StatId; op: 'add' | 'mul' | 'max'; value: number }
+  | { type: 'flag'; flag: FlagId }
+  | ({ type: 'vision' } & VisionSource)
+  | { type: 'attack'; button: Button; attack: string };
+
+export interface GraftCell {
+  name: string;
+  desc: string;
+  effects: Effect[];
+  golden: { desc: string; effects: Effect[] };
+}
+export interface GraftTable {
+  slots: Record<Slot, string>;
+  base: Effect[];
+  elements: Record<ElementId, { name: string; cells: Record<Slot, GraftCell> }>;
+}
+
+export interface RoomDef {
+  width: number;
+  height: number;
+  solids: Rect[];
+  playerSpawn: Vec;
+  carcass: Vec;
+  vats: Vec[];
+  enemies: { type: string; x: number; golden: boolean }[];
+}
+
+/** The single configuration resource. Everything in it can be edited live. */
+export interface GameConfig {
+  tuning: Tuning;
+  attacks: Record<string, AttackEntry>;
+  enemies: Record<string, EnemyDef>;
+  grafts: GraftTable;
+  room: RoomDef;
+}
+
+export interface BodyProfile {
+  stats: Record<StatId, number>;
+  flags: Record<FlagId, boolean>;
+  vision: VisionSource[];
+  fullVision: boolean;
+  attacks: Partial<Record<Button, { id: string; def: AttackDef }>>;
+}
+
+export interface InputFrame {
+  moveX: number;
+  jump: boolean;
+  attack: boolean;
+  special: boolean;
+  dodge: boolean;
+  interact: boolean;
+}
+export const NO_INPUT: InputFrame = {
+  moveX: 0,
+  jump: false,
+  attack: false,
+  special: false,
+  dodge: false,
+  interact: false,
+};
+
+export type PlayerState = 'free' | 'attack' | 'dodge' | 'hurt' | 'dead';
+
+export interface Player extends Rect {
+  vx: number;
+  vy: number;
+  facing: 1 | -1;
+  grounded: boolean;
+  coyote: number;
+  jumpCut: boolean;
+  airJumpsUsed: number;
+  state: PlayerState;
+  stateFrame: number;
+  attackId: string | null;
+  attack: AttackDef | null;
+  /** Ids already hit by the current attack or dodge. */
+  hitIds: number[];
+  hp: number;
+  maxHp: number;
+  iframes: number;
+  dodgeCooldown: number;
+  buffers: { jump: number; attack: number; special: number; dodge: number };
+  body: Body;
+  profile: BodyProfile;
+  inventory: Graft[];
+  ichor: number;
+}
+
+export type EnemyState = 'fall' | 'idle' | 'chase' | 'windup' | 'strike' | 'recover' | 'hurt';
+
+export interface Enemy extends Rect {
+  id: number;
+  type: string;
+  golden: boolean;
+  vx: number;
+  vy: number;
+  facing: 1 | -1;
+  grounded: boolean;
+  hp: number;
+  maxHp: number;
+  state: EnemyState;
+  stateFrame: number;
+  hurtFrames: number;
+  cooldown: number;
+  attackHit: boolean;
+  homeX: number;
+  patrolDir: 1 | -1;
+  /** Frames before the player's passive contact damage can hit again. */
+  contactCooldown: number;
+}
+
+export interface Corpse extends Rect {
+  id: number;
+  type: string;
+  golden: boolean;
+  vy: number;
+  grounded: boolean;
+  loot: Graft[];
+  /** 0..1 */
+  progress: number;
+}
+
+export interface Projectile extends Rect {
+  id: number;
+  owner: 'player' | 'enemy';
+  vx: number;
+  vy: number;
+  life: number;
+  damage: number;
+  knockback: Vec;
+  hitstop: number;
+  hitstun: number;
+  type: DamageType;
+  pierce: boolean;
+  hitIds: number[];
+}
+
+export type GameEvent =
+  | { type: 'hit'; x: number; y: number; damage: number; target: 'enemy' | 'player'; heavy: boolean }
+  | { type: 'death'; x: number; y: number; golden: boolean }
+  | { type: 'playerDeath'; x: number; y: number }
+  | { type: 'impact'; x: number; y: number }
+  | { type: 'land'; x: number; y: number }
+  | { type: 'jump'; x: number; y: number }
+  | { type: 'dodge'; x: number; y: number }
+  | { type: 'attack'; x: number; y: number; by: 'enemy' | 'player' }
+  | { type: 'windup'; x: number; y: number }
+  | { type: 'eat'; x: number; y: number; loot: Graft[] }
+  | { type: 'graft'; slot: Slot; graft: Graft; random: boolean }
+  | { type: 'vatOpen' };
+
+export interface World {
+  cfg: GameConfig;
+  seed: number;
+  rngState: number;
+  frame: number;
+  hitstop: number;
+  mode: 'play' | 'vat' | 'dead';
+  deadFrames: number;
+  player: Player;
+  enemies: Enemy[];
+  corpses: Corpse[];
+  projectiles: Projectile[];
+  events: GameEvent[];
+  nextId: number;
+  carcassSpawned: boolean;
+  respawnTimer: number;
+  prevInput: InputFrame;
+}
