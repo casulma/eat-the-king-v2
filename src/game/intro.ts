@@ -32,7 +32,7 @@ const smooth = (k: number): number => {
 function carcassAt(t: number): { x: number; y: number; rot: number } | null {
   if (t < TOSS) return null;
   const k = Math.min(1, (t - TOSS) / (LAND - TOSS));
-  return { x: 214 - 34 * Math.min(1, k * 2.2), y: 112 + k * k * (FLOOR - 118), rot: k < 1 ? k * 9 : 0.4 };
+  return { x: 170 + 10 * Math.min(1, k * 2), y: 100 + k * k * (FLOOR - 106), rot: k < 1 ? k * 9 : 0.4 };
 }
 
 function cameraY(t: number): number {
@@ -65,9 +65,150 @@ function ballPose(t: number): GlobPose {
   };
 }
 
-function kingPose(t: number): { chew: number; arm: number } {
-  const tossing = t >= TOSS - 40 && t < TOSS + 20;
-  return { chew: tossing ? 0 : Math.max(0, Math.sin(t / 9)) * 2, arm: tossing ? smooth((t - (TOSS - 40)) / 40) : 0 };
+/** Chewing, then the head dips over the well and lets the scraps go. */
+function kingPose(t: number): { chew: number; dip: number } {
+  const tossing = t >= TOSS - 50 && t < TOSS + 40;
+  return { chew: tossing ? 3 : Math.max(0, Math.sin(t / 11)) * 3, dip: tossing ? smooth((t - (TOSS - 50)) / 50) * (1 - smooth((t - TOSS) / 40)) : 0 };
+}
+
+/** The King's neck: a curve from the shoulders, up out of the frame, down to the head over the well. */
+function neckAt(u: number, t: number, dip: number): [number, number] {
+  const hx = 168 + Math.sin(t / 43) * 2;
+  const hy = 74 + Math.sin(t / 31) * 2 + dip * 12;
+  const a = (1 - u) ** 3;
+  const b = 3 * (1 - u) ** 2 * u;
+  const c = 3 * (1 - u) * u * u;
+  const d = u ** 3;
+  return [a * 246 + b * 226 + c * 150 + d * hx, a * 78 + b * -22 + c * -2 + d * hy];
+}
+
+/**
+ * The King, touched by the golden grace: a black immensity too large for the hall, of which the
+ * light only catches edges. `gold` draws what the grace has cracked open.
+ */
+function drawKing(ctx: Ctx, t: number, gold: boolean): void {
+  const { chew, dip } = kingPose(t);
+  const [hx, hy] = neckAt(1, t, dip);
+  const BLACK = '#050406';
+  const RIM = '#3f3540';
+  const blob = (x: number, y: number, rx: number, ry: number): void => {
+    ctx.fillStyle = RIM;
+    ctx.beginPath();
+    ctx.ellipse(x - 1.5, y - 1.5, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = BLACK;
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+  };
+  const stroke = (color: string, width: number, pts: number[]): void => {
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(pts[0]!, pts[1]!);
+    for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i]!, pts[i + 1]!);
+    ctx.stroke();
+  };
+
+  if (gold) {
+    // Cracks of gold run under the black, from the shoulders to the skull.
+    for (const side of [-1, 1]) {
+      const pts: number[] = [];
+      for (let i = 0; i <= 14; i++) {
+        const u = 0.12 + (i / 14) * 0.8;
+        const [x, y] = neckAt(u, t, dip);
+        pts.push(x + side * 3 + (hash(i * 3.1 + side) - 0.5) * 6, y + (hash(i * 5.7 - side) - 0.5) * 6);
+      }
+      stroke(side > 0 ? GOLD.mid : GOLD.dark, 1, pts);
+    }
+    stroke(GOLD.mid, 1, [262, 84, 276, 102, 268, 118, 284, 132, 280, 150]);
+    stroke(GOLD.dark, 1, [276, 102, 296, 98, 308, 112]);
+    stroke(GOLD.dark, 1, [232, 96, 240, 116, 232, 134]);
+    // A crown of thorns of light, and the two eyes that matter.
+    for (let i = 0; i < 7; i++) {
+      const a = -2.5 + i * 0.36;
+      const len = 7 + (i % 2) * 6 + Math.sin(t / 13 + i * 1.7) * 2;
+      stroke(i % 2 ? GOLD.light : GOLD.mid, 1.3, [hx + 4 + Math.cos(a) * 7, hy - 6 + Math.sin(a) * 7, hx + 4 + Math.cos(a) * (7 + len), hy - 6 + Math.sin(a) * (7 + len)]);
+    }
+    ctx.fillStyle = GOLD.light;
+    ctx.fillRect(Math.round(hx - 5), Math.round(hy - 2), 3, 2);
+    ctx.fillRect(Math.round(hx + 3), Math.round(hy - 4), 2, 2);
+    return;
+  }
+
+  // Tatters of something like wings rise from the back and leave the frame.
+  for (let i = 0; i < 4; i++) {
+    const x0 = 262 + i * 16;
+    const pts: number[] = [];
+    for (let k = 0; k <= 6; k++) pts.push(x0 + Math.sin(t / 37 + i * 1.9 + k * 0.8) * (2 + k * 1.6) + (i - 1.5) * k * 2.5, 70 - k * 16);
+    stroke(RIM, 9 - i, pts.map((v, n) => (n % 2 ? v : v - 1.5)));
+    stroke(BLACK, 8 - i, pts);
+  }
+  // Legs, too many of them, planted on the hall floor and on the lip of the well.
+  for (let i = 0; i < 6; i++) {
+    const hip = 232 + i * 19;
+    const foot = 220 + i * 21 + Math.sin(t / 50 + i) * 1.5;
+    const knee = [hip - 14 + (i % 2) * 6, 96 - (i % 3) * 7];
+    stroke(RIM, 5.5, [hip - 1, 118, knee[0]! - 1.5, knee[1]! - 1.5, foot - 1.5, HALL]);
+    stroke(BLACK, 5, [hip, 120, knee[0]!, knee[1]!, foot, HALL]);
+    stroke(BLACK, 2, [foot, HALL, foot - 5, HALL]);
+  }
+  // The body: it does not fit in the hall.
+  blob(296, 112, 74, 52);
+  blob(262, 84, 44, 34);
+  // The neck, with its ridge of spines.
+  for (let i = 0; i <= 40; i++) {
+    const u = i / 40;
+    const [x, y] = neckAt(u, t, dip);
+    const [nx, ny] = neckAt(Math.min(1, u + 0.02), t, dip);
+    const r = 19 - u * 11;
+    if (i % 3 === 0 && i < 38) {
+      const dx = nx - x;
+      const dy = ny - y;
+      const len = Math.hypot(dx, dy) || 1;
+      const ox = (dy / len) * (r + 7 + (i % 2) * 4);
+      const oy = (-dx / len) * (r + 7 + (i % 2) * 4);
+      ctx.fillStyle = BLACK;
+      ctx.beginPath();
+      ctx.moveTo(x - (dx / len) * 4, y - (dy / len) * 4);
+      ctx.lineTo(x + ox - 1.5, y + oy - 1.5);
+      ctx.lineTo(x + (dx / len) * 4, y + (dy / len) * 4);
+      ctx.fill();
+    }
+    ctx.fillStyle = RIM;
+    ctx.beginPath();
+    ctx.arc(x - 1.3, y - 1.3, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = BLACK;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // Small pale eyes open along the neck, never all at once.
+  for (let i = 0; i < 9; i++) {
+    const [x, y] = neckAt(0.18 + i * 0.085, t, dip);
+    if (Math.floor(t / 28 + i * 2.3) % 4 === 0) continue;
+    ctx.fillStyle = '#a39684';
+    ctx.fillRect(Math.round(x + (hash(i) - 0.5) * 10), Math.round(y + (hash(i + 4) - 0.5) * 8), 1, 1);
+  }
+  // The head: a long wedge of a skull hanging over the well, jaw working.
+  const poly = (color: string, pts: number[]): void => {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(pts[0]!, pts[1]!);
+    for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i]!, pts[i + 1]!);
+    ctx.fill();
+  };
+  poly(RIM, [hx + 9, hy - 12, hx - 9, hy - 7, hx - 19, hy + 12, hx - 13, hy + 15, hx + 7, hy + 5]);
+  poly(BLACK, [hx + 10, hy - 10, hx - 8, hy - 5, hx - 18, hy + 13, hx - 12, hy + 15, hx + 8, hy + 6]);
+  poly(BLACK, [hx + 8, hy + 4, hx - 4, hy + 9 + chew, hx - 15, hy + 17 + chew * 1.6, hx - 9, hy + 19 + chew * 1.6, hx + 6, hy + 10]);
+  for (let i = 0; i < 4; i++) {
+    ctx.fillStyle = '#a39684';
+    ctx.fillRect(Math.round(hx - 14 + i * 3.4), Math.round(hy + 13 - i * 1.6), 1, 2);
+  }
+  for (const k of [0, 1, 2]) poly(BLACK, [hx + 6 + k * 3, hy - 9 + k * 2, hx + 26 + k * 5, hy - 22 + k * 9 + Math.sin(t / 29 + k) * 1.5, hx + 9 + k * 3, hy - 3 + k * 2]);
 }
 
 export function drawIntro(ctx: Ctx, t: number, pass: Pass): void {
@@ -75,35 +216,11 @@ export function drawIntro(ctx: Ctx, t: number, pass: Pass): void {
   const shake = t >= LAND && t < LAND + 10 ? Math.round(Math.sin(t * 2.4) * (LAND + 10 - t) * 0.4) : 0;
   ctx.save();
   ctx.translate(0, -cam + shake);
-  const king = kingPose(t);
   const kx = 262;
 
   if (pass === 'gold') {
-    // The golden grace: a crown of thorns of light, veins of gold under the skin.
-    const hx = kx - 12;
-    const hy = 92 + king.chew * 0.3;
-    for (let i = 0; i < 9; i++) {
-      const a = -Math.PI + (i / 8) * Math.PI;
-      const len = 9 + (i % 2) * 5 + Math.sin(t / 14 + i * 1.9) * 2;
-      ctx.strokeStyle = i % 2 ? GOLD.light : GOLD.mid;
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.moveTo(hx + Math.cos(a) * 8, hy + Math.sin(a) * 8);
-      ctx.lineTo(hx + Math.cos(a) * (8 + len), hy + Math.sin(a) * (8 + len));
-      ctx.stroke();
-    }
-    ctx.strokeStyle = GOLD.mid;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(kx - 8, 104);
-    ctx.lineTo(kx - 3, 114);
-    ctx.lineTo(kx - 9, 124);
-    ctx.lineTo(kx - 2, 136);
-    ctx.moveTo(kx - 3, 114);
-    ctx.lineTo(kx + 6, 118);
-    ctx.stroke();
+    drawKing(ctx, t, true);
     ctx.fillStyle = GOLD.light;
-    ctx.fillRect(hx - 5, Math.round(hy - 2), 2, 2);
     // Motes of grace drifting down the well.
     for (let i = 0; i < 7; i++) {
       const y = ((t * (0.35 + hash(i) * 0.3) + i * 83) % 330) + 60;
@@ -126,7 +243,7 @@ export function drawIntro(ctx: Ctx, t: number, pass: Pass): void {
   }
   // Glow of the hall above, cold glimmer in the pit below.
   for (const [x, y, r, c] of [
-    [kx - 20, 100, 150, '168,64,80'],
+    [kx - 30, 70, 170, '87,74,82'],
     [150, FLOOR - 6, 90, '94,68,40'],
   ] as const) {
     const g = ctx.createRadialGradient(x, y, 4, x, y, r);
@@ -136,70 +253,12 @@ export function drawIntro(ctx: Ctx, t: number, pass: Pass): void {
     ctx.fillRect(x - r, y - r, r * 2, r * 2);
   }
 
-  // The hall: a throne at the lip of the well.
-  ctx.fillStyle = '#050406';
-  ctx.fillRect(kx - 4, 58, 40, 94);
-  ctx.fillStyle = '#2e2530';
-  ctx.fillRect(kx - 2, 60, 36, 90);
-  ctx.fillStyle = '#16111a';
-  ctx.fillRect(kx + 2, 66, 28, 84);
-  for (const x of [kx - 4, kx + 32]) {
-    ctx.fillStyle = '#3f3540';
-    ctx.beginPath();
-    ctx.moveTo(x, 58);
-    ctx.lineTo(x + 2, 40);
-    ctx.lineTo(x + 4, 58);
-    ctx.fill();
+  drawKing(ctx, t, false);
+  if (t < TOSS) {
+    const pose = kingPose(t);
+    const [mx, my] = neckAt(1, t, pose.dip);
+    carcass(ctx, mx - 8, my + 16 + pose.chew, 0.6, 0.55);
   }
-  // The King: a mountain of grafted flesh, forever eating.
-  const blob = (x: number, y: number, rx: number, ry: number): void => {
-    ctx.fillStyle = '#050406';
-    ctx.beginPath();
-    ctx.ellipse(x, y, rx + 1.5, ry + 1.5, 0, 0, Math.PI * 2);
-    ctx.fill();
-    const g = ctx.createRadialGradient(x - rx * 0.4, y - ry * 0.4, 1, x, y, Math.max(rx, ry) + 2);
-    g.addColorStop(0, '#cf6f72');
-    g.addColorStop(0.5, '#a84050');
-    g.addColorStop(1, '#4f1622');
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
-    ctx.fill();
-  };
-  const limb = (pts: number[], w: number): void => {
-    for (const [c, k] of [['#050406', w + 2.4], ['#7c2433', w]] as const) {
-      ctx.strokeStyle = c;
-      ctx.lineWidth = k;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
-      ctx.beginPath();
-      ctx.moveTo(pts[0]!, pts[1]!);
-      for (let i = 2; i < pts.length; i += 2) ctx.lineTo(pts[i]!, pts[i + 1]!);
-      ctx.stroke();
-    }
-  };
-  limb([kx + 2, 140, kx - 14, 144, kx - 16, 150], 6);
-  blob(kx + 2, 126, 19, 22);
-  blob(kx - 6, 110, 13, 10);
-  const hy = 92 + king.chew * 0.3;
-  blob(kx - 12, hy, 8, 8);
-  ctx.fillStyle = '#050406';
-  ctx.fillRect(kx - 19, Math.round(hy + 2), 8, Math.round(1 + king.chew));
-  ctx.fillStyle = '#f0ead2';
-  for (let i = 0; i < 3; i++) ctx.fillRect(kx - 19 + i * 3, Math.round(hy + 2), 1, 1);
-  for (const [ex, ey] of [[-15, -3], [-9, -4], [4, 118 - hy], [12, 130 - hy], [-2, 138 - hy]] as const) {
-    ctx.fillStyle = '#050406';
-    ctx.fillRect(kx + ex - 1, Math.round(hy + ey) - 1, 4, 4);
-    ctx.fillStyle = '#d2c7a8';
-    ctx.fillRect(kx + ex, Math.round(hy + ey), 2, 2);
-    ctx.fillStyle = '#050406';
-    ctx.fillRect(kx + ex, Math.round(hy + ey) + (Math.floor(t / 40 + ex) % 5 === 0 ? 0 : 1), 1, 1);
-  }
-  // The feeding arm: to the mouth, then out over the well.
-  const handX = kx - 22 - king.arm * 26;
-  const handY = hy + 8 + king.arm * 10 - king.chew;
-  limb([kx - 10, 108, kx - 24 - king.arm * 8, 116 - king.arm * 6, handX, handY], 4.5);
-  if (t < TOSS) carcass(ctx, handX - 3, handY + 2, 0.5 + king.arm, 0.55);
 
   // Floors of the hall, walls of the well, ribs and roots.
   for (const [x, w] of [[0, WELL_L], [WELL_R, W - WELL_R]] as const) {

@@ -67,9 +67,12 @@ describe('the first room', () => {
     expect(play(5)).toBe(play(5));
   });
 
-  it('sends a new wave from the sky once both enemies are dead', () => {
+  it('a room marked as respawning sends a new wave from the sky once it is emptied', () => {
     const w = createWorld(defaultConfig(), 1);
     w.enemies = [];
+    run(w, w.cfg.tuning.room.respawnSeconds * 60 + 5);
+    expect(w.enemies.filter((e) => e.type !== 'carcass')).toHaveLength(0);
+    w.room.respawns = true;
     run(w, w.cfg.tuning.room.respawnSeconds * 60 + 5);
     expect(w.enemies.filter((e) => e.type !== 'carcass')).toHaveLength(2);
   });

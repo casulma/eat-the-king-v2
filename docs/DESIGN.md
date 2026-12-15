@@ -28,6 +28,9 @@ Une créature tombe du ciel, meurt, et libère les deux premiers éléments orga
 
 La planète est gouvernée par un **Roi touché par la grâce dorée**. Le but : le tuer et le manger.
 
+Le Roi est **immense et noir** : une masse trop grande pour sa salle, un long cou, des lambeaux
+d'ailes, dont on ne distingue que des arêtes. Seul l'or de la grâce le fissure et le couronne.
+
 ## 2. Mécanique centrale : la greffe
 
 - Le glob **mange** les ennemis tués. Chaque cadavre mangé a une **chance**, jamais une certitude,
@@ -45,6 +48,9 @@ La planète est gouvernée par un **Roi touché par la grâce dorée**. Le but :
   supplémentaires. Les ennemis aux reflets dorés ont plus de chances d'en donner.
 
 ### Le corps
+
+Le Rebut greffé a **une vraie tête** : crâne, museau, cou, orbites. Sans greffe, son visage est
+scellé (orbites refermées, bouche soudée). Les yeux greffés au crâne se logent dans les orbites.
 
 Le protagoniste (nom de travail : **le Rebut**) commence en boule. Dès la première greffe, la
 boule s'étire en une silhouette presque humaine : tête, torse, bras mous. Avec des jambes il se
@@ -184,6 +190,11 @@ mangé. Constantes dans `tuning.json` § `drops` :
 - **La Niche dorée** : détour facultatif accroché à une salle de combat (jamais celle de la porte du
   boss). Elle contient un ennemi doré : plus dangereux, bien plus généreux en greffes dorées.
 - Une entrée d'ennemi peut porter `count` : elle fait alors apparaître une meute.
+- **Horloge : le repas du Roi** (`tuning.clock.*`, `level.json` : `plan.tolls`, `plan.huntWave`).
+  La cloche sonne à intervalle fixe ; chaque coup fait tomber des restes (des ennemis, donc du
+  butin) dans la salle où se trouve le joueur. Après le dernier coup, les restes ne cessent plus
+  de tomber : c'est l'état provisoire qui tient la place du boss venant chercher le joueur.
+  L'horloge démarre quand on quitte la Fosse et s'arrête pendant le menu de cuve.
 - Mourir relance une run : nouvelle graine, nouveau tirage, corps nu.
 
 ## 4. Combat et sensations
@@ -320,6 +331,8 @@ Toutes en configuration, toutes à valider :
 | Ennemi doré de la Fosse | retiré : le doré se mérite dans la Niche | `level.json` |
 | Coque du Porte-coque | absorbe 85 % des dégâts de face ; dos, dessus et feu passent en entier | `enemies.json` : `frontArmor`, `turnFrames` |
 | Butin de la Vermine | 12 % au lieu de 45 % | `enemies.json` : `dropChance` |
+| Vagues de la Fosse | supprimées : l'horloge fournit les renforts | `respawns` de la salle |
+| Départ de l'horloge | en quittant la Fosse, pas avant | `tuning.clock.startsOnLeavingStart` |
 | Écholocalisation | onde périodique émise par le glob ; les chocs en émettent aussi | `tuning.echo.*` |
 
 ## 9. Questions ouvertes

@@ -120,5 +120,14 @@
   },
   "glide": {
     "fallSpeed": 70
+  },
+  "clock": {
+    "enabled": true,
+    "startsOnLeavingStart": true,
+    "bellSeconds": 90,
+    "warningSeconds": 10,
+    "huntWaveSeconds": 25,
+    "dropMinDistance": 70,
+    "dropMaxDistance": 150
   }
 }

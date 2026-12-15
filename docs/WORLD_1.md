@@ -1,7 +1,7 @@
 # Monde 1 — Le Charnier
 
 Proposition validée par Lucas. Avancement : étapes 1 (salles, passages), 2 (feu, glande, Bouilleur) et 3 (Porte-coque, Vermine,
-Niche dorée) livrées ; les étapes 4 (horloge) et 5 (la Trieuse) ne sont pas codées.
+Niche dorée) et 4 (horloge) livrées ; l'étape 5 (la Trieuse) n'est pas codée.
 
 ## Idée
 
@@ -76,7 +76,8 @@ Chaque étape est une livraison jouable, avec arrêt pour que tu joues.
    flammes du joueur ; le feu est vert (bile), pour ne pas toucher à l'or.
 3. Porte-coque et Vermine, salle dorée. **Livré.** Le Rampant doré de la Fosse est redevenu
    ordinaire : le doré ne se trouve plus que dans la Niche.
-4. Horloge et cloche.
+4. Horloge et cloche. **Livré.** En attendant la Trieuse, le dernier coup fait pleuvoir les
+   restes sans fin au lieu d'amener le boss. L'horloge ne démarre qu'en quittant la Fosse.
 5. La Trieuse.
 
 ## Décisions à prendre

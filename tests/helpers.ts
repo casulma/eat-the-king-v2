@@ -17,6 +17,7 @@ export function quietWorld(seed = 1, tweak?: (cfg: GameConfig) => void): World {
   for (const room of Object.values(cfg.level.rooms)) room.enemies = [];
   cfg.tuning.room.carcassFallSeconds = 1e9;
   cfg.tuning.room.respawnSeconds = 0;
+  cfg.tuning.clock.enabled = false;
   tweak?.(cfg);
   const world = createWorld(cfg, seed);
   run(world, 30); // let the glob settle on the floor

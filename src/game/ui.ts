@@ -4,6 +4,7 @@ import { hitboxRect } from '../sim/physics';
 import { attackPhase } from '../sim/player';
 import { SLOTS } from '../sim/types';
 import type { Rect, World } from '../sim/types';
+import { clockProgress, totalTolls } from '../sim/clock';
 import { nearbyDoor } from '../sim/level';
 import { nearbyVat } from '../sim/vat';
 import type { Fx } from './fx';
@@ -107,6 +108,28 @@ export class Ui {
     });
   }
 
+  /** The King's meal: one mark per toll, and the time left before the next. */
+  clock(world: World): void {
+    const t = world.cfg.tuning.clock;
+    if (!t.enabled || !world.clock.running) return;
+    const total = totalTolls(world);
+    const rung = world.clock.tolls;
+    const k = clockProgress(world);
+    const hunting = rung >= total;
+    const left = (1 - k) * t.bellSeconds;
+    const warn = !hunting && left <= t.warningSeconds && (world.frame >> 3) % 2 === 0;
+    const w = 64;
+    const x0 = 292;
+    for (let i = 0; i < total; i++) {
+      const x = x0 + i * (w / total) + (w / total - 6) / 2;
+      const lit = i < rung || (i === rung && warn);
+      this.box({ x, y: 8, w: 6, h: 6 }, lit ? (i === total - 1 ? PAL.flesh : PAL.bone) : PAL.void, i === total - 1 ? PAL.flesh : PAL.stoneEdge);
+    }
+    this.box({ x: x0, y: 17, w, h: 3 }, PAL.void, PAL.stoneEdge);
+    if (hunting) this.box({ x: x0, y: 17, w, h: 3 }, (world.frame >> 4) % 2 ? PAL.flesh : '#4f1622', null);
+    else this.box({ x: x0, y: 17, w: w * k, h: 3 }, warn ? PAL.flesh : PAL.bone, null);
+  }
+
   hud(world: World, fx: Fx, renderer: Renderer): void {
     const p = world.player;
     this.box({ x: 8, y: 8, w: 102, h: 7 }, PAL.void, PAL.stoneEdge);
@@ -145,7 +168,7 @@ export class Ui {
     this.text('F1 debug   F2 réglages', UI_W - 8, UI_H - 12, '#4a4450', 6, 'right');
 
     fx.toasts.forEach((t, i) => {
-      this.text(t.text, UI_W / 2, 30 + i * 11, t.gold ? PAL.gold : PAL.white, 8, 'center');
+      this.text(t.text, UI_W / 2, 34 + i * 11, t.gold ? PAL.gold : PAL.white, 8, 'center');
     });
     for (const t of fx.texts) {
       this.text(t.text, (t.x + renderer.offsetX) * UI_K, (t.y + renderer.offsetY) * UI_K, t.color, 7, 'center');
@@ -161,6 +184,7 @@ export class Ui {
         this.text(label, (at.x + renderer.offsetX) * UI_K, (at.y - 56 + renderer.offsetY) * UI_K, door.link.sealed ? PAL.flesh : PAL.bone, 8, 'center');
       }
       this.map(world);
+      this.clock(world);
     }
     if (world.mode === 'dead') {
       this.box({ x: 0, y: 0, w: UI_W, h: UI_H }, 'rgba(0,0,0,0.55)', null);

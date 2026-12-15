@@ -105,7 +105,7 @@ function rigOf(p: GlobPose): Rig {
     ty,
     try: ry,
     hx: tx + p.facing * (1 + lean),
-    hy: ty - ry - 3 + breathe,
+    hy: ty - ry - 5 + breathe,
     sx: tx + p.facing * 1,
     sy: ty - ry + 3,
     hip,
@@ -299,19 +299,18 @@ const PAINTERS: Record<string, GraftPainter> = {
     }
   },
   // ---- eyes
+  // Eyes take their place in the sockets of the head; a third opens on the brow.
   'eyes:skull': (ctx, s, r, gold, dead, big) => {
     const f = r.f;
     const blink = !dead && r.t % 170 < 6;
-    line(ctx, INK, 3.2, [r.hx - f, r.hy - 3, r.hx - f * 3, r.hy - 10 * big]);
-    line(ctx, fleshOf(s, gold, dead), 1.8, [r.hx - f, r.hy - 3, r.hx - f * 3, r.hy - 10 * big]);
-    eyeball(ctx, s, r.hx - f * 3, r.hy - 11 * big, 2.4, f, 0, dead, gold);
     if (blink) {
-      line(ctx, INK, 1.5, [r.hx - 1, r.hy - 1, r.hx + f * 5, r.hy - 1]);
+      line(ctx, INK, 1.4, [r.hx + f * 0.5, r.hy - 1, r.hx + f * 5, r.hy - 1]);
+      line(ctx, INK, 1.2, [r.hx - f * 3.5, r.hy - 1.5, r.hx - f * 0.5, r.hy - 1.5]);
     } else {
-      eyeball(ctx, s, r.hx + f * 2, r.hy - 1, 3.6 * big, f, 0.1, dead, gold);
-      eyeball(ctx, s, r.hx - f * 3, r.hy + 1, 1.8, f, -0.2, dead, gold);
-      eyeball(ctx, s, r.hx + f * 1, r.hy - 6, 1.6, f, 0.3, dead, gold);
+      eyeball(ctx, s, r.hx - f * 2, r.hy - 1.5, 1.7 * big, f, 0, dead, gold);
+      eyeball(ctx, s, r.hx + f * 2.8, r.hy - 1, 2.7 * big, f, 0.1, dead, gold);
     }
+    eyeball(ctx, s, r.hx + f * 1, r.hy - 5.5, 1.2 * big, f, 0.3, dead, gold);
   },
   'eyes:jaw': (ctx, s, r, gold, dead, big) => {
     const sw = swing(r, 'special');
@@ -435,7 +434,7 @@ const PAINTERS: Record<string, GraftPainter> = {
   // ---- carapace
   'carapace:skull': (ctx, s, r, _g, _dead, big) => {
     const f = r.f;
-    const rr = 7;
+    const rr = 8;
     ctx.fillStyle = INK;
     ctx.beginPath();
     ctx.ellipse(r.hx, r.hy, rr + 1, rr + 1, 0, Math.PI, 0);
@@ -571,7 +570,7 @@ function drawGraft(ctx: Ctx, g: Graft, slot: Slot, r: Rig, pass: Pass): void {
   painter(ctx, shades, r, pass === 'gold', dead && pass !== 'gold', big);
   // The body's flesh creeps over the root of the graft: a swollen collar and a few veins.
   const root = ROOT_AT[slot]?.(r);
-  if (pass !== 'flesh' || !root) return;
+  if (pass !== 'flesh' || !root || (slot === 'skull' && g.element === 'eyes')) return;
   const [x, y, rad, dx, dy] = root;
   const sick = dead && pass === 'flesh';
   disc(ctx, INK, x, y, rad + 1);
@@ -688,8 +687,8 @@ function drawBody(ctx: Ctx, p: GlobPose, r: Rig, opt: GlobOptions): void {
     fleshBlob(ctx, r.tx, r.ty, 6.5, r.try, f, p.hurt);
     // Shoulders and chest thicken as the body grows.
     if (p.scale > 1.08) fleshBlob(ctx, r.tx + f * 0.5, r.ty - r.try + 4, 5 + (p.scale - 1) * 9, 3.6, f, p.hurt);
-    line(ctx, INK, 6, [r.tx + f, r.ty - r.try + 2, r.hx, r.hy + 2]);
-    line(ctx, p.hurt ? '#f0ead2' : '#7c2433', 4, [r.tx + f, r.ty - r.try + 2, r.hx, r.hy + 2]);
+    line(ctx, INK, 6.6, [r.tx + f, r.ty - r.try + 2, r.hx - f, r.hy + 3]);
+    line(ctx, p.hurt ? '#f0ead2' : '#7c2433', 4.6, [r.tx + f, r.ty - r.try + 2, r.hx - f, r.hy + 3]);
     if (!p.hurt) {
       line(ctx, '#4f1622', 0.8, [r.tx - 4, r.ty + 3, r.tx, r.ty + 5, r.tx + 4, r.ty + 3]);
       line(ctx, '#4f1622', 0.8, [r.tx - 3, r.ty - 1, r.tx + 3, r.ty]);
@@ -697,12 +696,25 @@ function drawBody(ctx: Ctx, p: GlobPose, r: Rig, opt: GlobOptions): void {
   }
   graft('torso');
   if (flesh) {
-    fleshBlob(ctx, r.hx, r.hy, 5, 5, f, p.hurt);
+    // A real head: a cranium, a short muzzle, a jawline. Without grafts its face is sealed over.
+    fleshBlob(ctx, r.hx + f * 2.5, r.hy + 2.5, 4.2, 3.6, f, p.hurt);
+    fleshBlob(ctx, r.hx, r.hy - 0.5, 6, 6.2, f, p.hurt);
     if (!p.hurt) {
-      disc(ctx, '#f0ead2', r.hx - f * 2, r.hy - 2, 0.8);
-      // Without a face, only a blind crease where one should be.
-      if (!b.jaw) line(ctx, '#4f1622', 1, [r.hx + f * 1, r.hy + 2, r.hx + f * 4, r.hy + 2.5]);
-      if (!b.skull) disc(ctx, '#2a0d14', r.hx + f * 2.5, r.hy - 1, 0.9);
+      oval(ctx, '#a84050', r.hx + f * 2.5, r.hy + 2.5, 3.6, 2.8);
+      // Brow ridge and cheekbone.
+      line(ctx, '#7c2433', 1, [r.hx - f * 3, r.hy - 3.2, r.hx + f * 5, r.hy - 3]);
+      line(ctx, '#7c2433', 0.8, [r.hx + f * 1, r.hy + 1.6, r.hx + f * 5, r.hy + 1.2]);
+      disc(ctx, '#f0ead2', r.hx - f * 2.5, r.hy - 4, 0.7);
+      if (b.skull?.element !== 'eyes') {
+        // Blind sockets, grown shut.
+        oval(ctx, '#2a0d14', r.hx + f * 2.8, r.hy - 1, 2.1, 1.7);
+        oval(ctx, '#2a0d14', r.hx - f * 2, r.hy - 1.5, 1.5, 1.3);
+        line(ctx, '#7c2433', 0.7, [r.hx + f * 1.2, r.hy - 1.8, r.hx + f * 4.4, r.hy - 0.2]);
+      }
+      // Slits for a nose; a lipless seam where a mouth should be.
+      ctx.fillStyle = '#2a0d14';
+      ctx.fillRect(Math.round(r.hx + f * 5.2), Math.round(r.hy + 1), 1, 2);
+      if (!b.jaw) line(ctx, '#4f1622', 1, [r.hx + f * 1.5, r.hy + 4, r.hx + f * 6, r.hy + 4.2]);
     }
     // Unwanted tissue grown by degenerate grafts.
     for (const slot of Object.keys(LUMP_AT) as Slot[]) {

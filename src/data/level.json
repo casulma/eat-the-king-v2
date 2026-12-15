@@ -11,7 +11,57 @@
     "combatCount": 3,
     "vat": "vat_room",
     "bossSealed": true,
-    "golden": "reliquary"
+    "golden": "reliquary",
+    "tolls": [
+      [
+        {
+          "type": "rampant",
+          "count": 1
+        },
+        {
+          "type": "vermine",
+          "count": 3
+        }
+      ],
+      [
+        {
+          "type": "bouilleur",
+          "count": 1
+        },
+        {
+          "type": "crieur",
+          "count": 1
+        },
+        {
+          "type": "vermine",
+          "count": 3
+        }
+      ],
+      [
+        {
+          "type": "porte_coque",
+          "count": 1
+        },
+        {
+          "type": "rampant",
+          "count": 2
+        }
+      ]
+    ],
+    "huntWave": [
+      {
+        "type": "rampant",
+        "count": 1
+      },
+      {
+        "type": "bouilleur",
+        "count": 1
+      },
+      {
+        "type": "vermine",
+        "count": 4
+      }
+    ]
   },
   "rooms": {
     "pit": {
@@ -89,7 +139,7 @@
           "y": 230
         }
       },
-      "respawns": true
+      "respawns": false
     },
     "gallery": {
       "name": "La Galerie des côtes",

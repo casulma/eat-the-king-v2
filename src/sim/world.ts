@@ -1,4 +1,5 @@
 import { centerOf, emit, resolveEnemyHits, resolvePlayerHits, updateBurn, updateCorpses, updateHazards, updateProjectiles } from './combat';
+import { updateClock } from './clock';
 import { getEnemyDef, getRoom } from './config';
 import { createLevel, useDoor } from './level';
 import { spawnEnemy, updateEnemies } from './enemies';
@@ -31,6 +32,7 @@ export function createWorld(cfg: GameConfig, seed: number): World {
     carcassSpawned: false,
     firstKillDone: false,
     respawnTimer: 0,
+    clock: { running: false, frame: 0, tolls: 0, huntTimer: 0 },
     prevInput: { ...NO_INPUT },
   };
   createLevel(world);
@@ -115,7 +117,10 @@ export function stepWorld(world: World, input: InputFrame): void {
 
   world.frame++;
   if (world.mode === 'dead') world.deadFrames++;
-  else updateRoomScript(world);
+  else {
+    updateRoomScript(world);
+    updateClock(world);
+  }
 
   updatePlayer(world, input);
   updateEnemies(world);

@@ -135,6 +135,11 @@ export class Fx {
       case 'attack':
         if (e.by === 'enemy') pulse(e.x, e.y, 1);
         break;
+      case 'bell':
+        this.shake = Math.max(this.shake, e.last ? 9 : 5);
+        this.toast(e.last ? 'Dernier coup de cloche. Le puits se déverse.' : `La cloche sonne : le Roi mange. Des restes tombent. (${e.toll})`);
+        pulse(world.player.x, world.player.y, 4);
+        break;
       case 'block':
         this.burst(e.x, e.y, 6, '#a39684', 150);
         this.texts.push({ x: e.x, y: e.y - 16, text: 'Coque', life: 30, color: '#a39684' });

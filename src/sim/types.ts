@@ -205,10 +205,26 @@ export interface RoomDef {
   doors: Partial<Record<DoorId, Vec>>;
 }
 
+export interface Reinforcement {
+  type: string;
+  count: number;
+}
+
 /** A level: hand-made rooms, and the rules the seed follows to chain them. */
 export interface LevelDef {
   name: string;
-  plan: { start: string; combat: string[]; combatCount: number; vat: string; bossSealed: boolean; golden?: string };
+  plan: {
+    start: string;
+    combat: string[];
+    combatCount: number;
+    vat: string;
+    bossSealed: boolean;
+    golden?: string;
+    /** What falls into the player's room at each toll of the bell but the last. */
+    tolls: Reinforcement[][];
+    /** What keeps falling once the last toll has rung. */
+    huntWave: Reinforcement[];
+  };
   rooms: Record<string, RoomDef>;
 }
 
@@ -376,6 +392,7 @@ export type GameEvent =
   | { type: 'eat'; x: number; y: number; loot: Graft[] }
   | { type: 'graft'; slot: Slot; graft: Graft; random: boolean; rejected: boolean }
   | { type: 'vatOpen' }
+  | { type: 'bell'; toll: number; last: boolean }
   | { type: 'block'; x: number; y: number }
   | { type: 'ignite'; x: number; y: number; target: 'enemy' | 'player' }
   | { type: 'puddle'; x: number; y: number }
@@ -404,5 +421,7 @@ export interface World {
   carcassSpawned: boolean;
   firstKillDone: boolean;
   respawnTimer: number;
+  /** The King's meal: frames since the clock started, tolls rung, frames since the last hunt wave. */
+  clock: { running: boolean; frame: number; tolls: number; huntTimer: number };
   prevInput: InputFrame;
 }
