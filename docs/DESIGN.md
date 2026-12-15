@@ -204,7 +204,7 @@ Toutes en configuration, toutes à valider :
 | Récompense de la mutation aléatoire | 15 ichor + 20 PV | `tuning.vat.randomReward*` |
 | Monnaie | « ichor », sans usage pour l'instant | — |
 | Usages d'une cuve | illimités | — |
-| Manger | automatique en restant sur le cadavre ; soigne un peu | `tuning.eat.*` |
+| Manger | automatique en restant sur le cadavre (tolérance `reach`) ; soigne un peu | `tuning.eat.*` |
 | Ennemis de la salle | une nouvelle vague tombe du ciel après la mort des deux | `tuning.room.respawnSeconds` (0 = jamais) |
 | Mort du joueur | la salle recommence, corps et inventaire perdus | — |
 | Esquive | disponible dès le départ, même en boule | `tuning.dodge.*` |
