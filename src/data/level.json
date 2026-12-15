@@ -10,7 +10,7 @@
     ],
     "combatCount": 3,
     "vat": "vat_room",
-    "bossSealed": true,
+    "bossSealed": false,
     "golden": "reliquary",
     "tolls": [
       [
@@ -61,7 +61,8 @@
         "type": "vermine",
         "count": 4
       }
-    ]
+    ],
+    "boss": "sorting_hall"
   },
   "rooms": {
     "pit": {
@@ -534,6 +535,61 @@
           "x": 400,
           "golden": false,
           "count": 3
+        }
+      ],
+      "doors": {
+        "entry": {
+          "x": 36,
+          "y": 230
+        }
+      }
+    },
+    "sorting_hall": {
+      "name": "La Table de tri",
+      "width": 560,
+      "height": 270,
+      "solids": [
+        {
+          "x": 0,
+          "y": 230,
+          "w": 560,
+          "h": 40
+        },
+        {
+          "x": -16,
+          "y": -200,
+          "w": 16,
+          "h": 470
+        },
+        {
+          "x": 560,
+          "y": -200,
+          "w": 16,
+          "h": 470
+        },
+        {
+          "x": 110,
+          "y": 184,
+          "w": 80,
+          "h": 8
+        },
+        {
+          "x": 370,
+          "y": 184,
+          "w": 80,
+          "h": 8
+        }
+      ],
+      "playerSpawn": {
+        "x": 40,
+        "y": 200
+      },
+      "vats": [],
+      "enemies": [
+        {
+          "type": "trieuse",
+          "x": 400,
+          "golden": false
         }
       ],
       "doors": {

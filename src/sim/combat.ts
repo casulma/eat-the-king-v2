@@ -1,3 +1,4 @@
+import { livingLimbs, onBossPartKilled } from './boss';
 import { getEnemyDef } from './config';
 import { rollLoot } from './drops';
 import { hitboxRect, moveAndCollide, overlaps, DT } from './physics';
@@ -19,6 +20,8 @@ export function addHitstop(world: World, frames: number): void {
 
 function killEnemy(world: World, e: Enemy): void {
   world.enemies = world.enemies.filter((other) => other !== e);
+  const kind = getEnemyDef(world.cfg, e.type).ai;
+  if (kind === 'boss' || kind === 'limb') onBossPartKilled(world, e);
   const h = Math.max(6, Math.round(e.h * 0.6));
   let loot = rollLoot(worldRng(world), world.cfg, e.type, e.golden);
   // Sight comes early: the first fighter killed always gives the room's promised element.
@@ -133,12 +136,16 @@ export function damageEnemy(world: World, e: Enemy, damage: number, knockback: V
     if (e.hp <= 0) killEnemy(world, e);
     return;
   }
+  const def = getEnemyDef(world.cfg, e.type);
+  // While it still has limbs, the core of a boss is hard to hurt: cut first.
+  if (def.armorWithLimbs && livingLimbs(world).length > 0) damage = Math.max(1, Math.round(damage * (1 - def.armorWithLimbs)));
   e.hp -= damage;
   emit(world, { type: 'hit', x: c.x, y: c.y, damage, target: 'enemy', heavy: damage >= 25 });
   if (e.hp <= 0) {
     killEnemy(world, e);
     return;
   }
+  if (def.unstoppable) return;
   e.vx = knockback.x;
   e.vy = knockback.y;
   if (knockback.y < 0) e.grounded = false;

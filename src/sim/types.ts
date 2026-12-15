@@ -89,7 +89,7 @@ export type AttackEntry = Partial<AttackDef> & { extends?: string };
 
 export interface EnemyDef {
   name: string;
-  ai: 'carcass' | 'melee' | 'ranged';
+  ai: 'carcass' | 'melee' | 'ranged' | 'boss' | 'limb';
   hp: number;
   w: number;
   h: number;
@@ -101,6 +101,17 @@ export interface EnemyDef {
   /** Floats this many pixels above the ground instead of walking. */
   hover?: number;
   attack?: AttackDef;
+  /** Never knocked back nor stunned. */
+  unstoppable?: boolean;
+  /** Boss: limbs that can be severed, each with the attack it gives; and what it does without them. */
+  limbs?: { type: string; dx: number; dy: number; attack: string; range: number }[];
+  solo?: { attack: string; range: number }[];
+  /** Solo attacks join in once fewer limbs than this remain. */
+  soloBelowLimbs?: number;
+  /** Share of damage the core ignores while it still has limbs. */
+  armorWithLimbs?: number;
+  /** Extra healing for eating its corpse. */
+  eatHeal?: number;
   /** Share of damage ignored when hit from the front; hits from behind or above go through. */
   frontArmor?: number;
   /** Frames it takes to turn around once the player is behind it. */
@@ -220,6 +231,8 @@ export interface LevelDef {
     vat: string;
     bossSealed: boolean;
     golden?: string;
+    /** Room of the boss, behind the gate of the first room after the start. */
+    boss?: string;
     /** What falls into the player's room at each toll of the bell but the last. */
     tolls: Reinforcement[][];
     /** What keeps falling once the last toll has rung. */
@@ -392,12 +405,32 @@ export type GameEvent =
   | { type: 'eat'; x: number; y: number; loot: Graft[] }
   | { type: 'graft'; slot: Slot; graft: Graft; random: boolean; rejected: boolean }
   | { type: 'vatOpen' }
+  | { type: 'sever'; x: number; y: number; name: string; golden: boolean }
+  | { type: 'bossArrives' }
+  | { type: 'bossDeath'; x: number; y: number }
+  | { type: 'levelCleared' }
   | { type: 'bell'; toll: number; last: boolean }
   | { type: 'block'; x: number; y: number }
   | { type: 'ignite'; x: number; y: number; target: 'enemy' | 'player' }
   | { type: 'puddle'; x: number; y: number }
   | { type: 'room'; name: string; first: boolean }
   | { type: 'doorRefused'; reason: 'sealed' | 'combat' };
+
+/** The boss of the level: a core enemy and the limbs still attached to it. */
+export interface BossState {
+  id: number;
+  type: string;
+  limbs: { id: number; type: string }[];
+  /** Attack being performed, and how far into it. */
+  action: string | null;
+  frame: number;
+  cooldown: number;
+  hit: boolean;
+  /** Active hitbox this frame, for display. */
+  box: Rect | null;
+  defeated: boolean;
+  followTimer: number;
+}
 
 export interface World {
   cfg: GameConfig;
@@ -421,6 +454,9 @@ export interface World {
   carcassSpawned: boolean;
   firstKillDone: boolean;
   respawnTimer: number;
+  boss: BossState | null;
+  /** The boss has been eaten: the level is done. */
+  cleared: boolean;
   /** The King's meal: frames since the clock started, tolls rung, frames since the last hunt wave. */
   clock: { running: boolean; frame: number; tolls: number; huntTimer: number };
   prevInput: InputFrame;

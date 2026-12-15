@@ -582,5 +582,111 @@
       "ember_fist_2",
       "ember_fist_3"
     ]
+  },
+  "boss_slam": {
+    "name": "Écrasement",
+    "startup": 46,
+    "active": 6,
+    "recovery": 44,
+    "hitbox": {
+      "x": 14,
+      "y": 12,
+      "w": 62,
+      "h": 30
+    },
+    "damage": 22,
+    "knockback": {
+      "x": 300,
+      "y": -220
+    },
+    "hitstop": 10,
+    "type": "physical"
+  },
+  "boss_gaze": {
+    "name": "Regard rasant",
+    "startup": 50,
+    "active": 46,
+    "recovery": 36,
+    "hitbox": {
+      "x": 18,
+      "y": 21,
+      "w": 420,
+      "h": 10
+    },
+    "damage": 14,
+    "knockback": {
+      "x": 160,
+      "y": -120
+    },
+    "hitstop": 6,
+    "type": "psychic"
+  },
+  "boss_bite": {
+    "name": "Morsure ventrale",
+    "startup": 20,
+    "active": 8,
+    "recovery": 30,
+    "hitbox": {
+      "x": 14,
+      "y": 8,
+      "w": 34,
+      "h": 26
+    },
+    "impulse": {
+      "x": 120,
+      "y": 0
+    },
+    "damage": 16,
+    "knockback": {
+      "x": 220,
+      "y": -140
+    },
+    "hitstop": 8,
+    "type": "physical"
+  },
+  "boss_throw": {
+    "name": "Jet de carcasse",
+    "startup": 34,
+    "active": 1,
+    "recovery": 40,
+    "projectile": {
+      "speed": 0,
+      "lifeFrames": 200,
+      "w": 10,
+      "h": 8,
+      "pierce": false,
+      "gravity": 700,
+      "arcSeconds": 1.0
+    },
+    "damage": 12,
+    "knockback": {
+      "x": 150,
+      "y": -100
+    },
+    "hitstop": 5,
+    "type": "physical"
+  },
+  "boss_charge": {
+    "name": "Charge",
+    "startup": 40,
+    "active": 50,
+    "recovery": 50,
+    "hitbox": {
+      "x": -24,
+      "y": 0,
+      "w": 48,
+      "h": 54
+    },
+    "impulse": {
+      "x": 230,
+      "y": 0
+    },
+    "damage": 18,
+    "knockback": {
+      "x": 320,
+      "y": -200
+    },
+    "hitstop": 9,
+    "type": "physical"
   }
 }

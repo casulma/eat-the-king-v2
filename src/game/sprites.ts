@@ -813,6 +813,9 @@ export function drawEnemy(ctx: Ctx, e: Enemy, ai: string, frame: number, pass: P
     return;
   }
 
+  // The boss and its limbs are drawn as one figure (see drawBoss).
+  if (ai === 'boss' || ai === 'limb') return;
+
   if (e.type === 'vermine') {
     // A scrap of meat on too many legs.
     const cy = base - 3;
@@ -1164,4 +1167,164 @@ export function drawFlames(ctx: Ctx, x: number, base: number, w: number, height:
       ctx.fillRect(Math.round(x + i), Math.round(base - h * 0.35), 1, Math.max(1, Math.round(h * 0.35)));
     }
   }
+}
+
+export interface BossView {
+  core: Enemy;
+  limbs: Enemy[];
+  /** Current attack, and where it is in its startup / active / recovery. */
+  action: string | null;
+  phase: 'startup' | 'active' | 'recovery' | null;
+  k: number;
+}
+
+/**
+ * The Trieuse: a heap of sorted flesh that kept the best pieces for itself. Its three limbs are
+ * drawn where the simulation puts them; a severed one leaves a raw stump.
+ */
+export function drawBoss(ctx: Ctx, v: BossView, frame: number, pass: Pass): void {
+  const e = v.core;
+  const f = e.facing;
+  const cx = e.x + e.w / 2;
+  const cy = e.y + e.h / 2;
+  const base = e.y + e.h;
+  const gold = pass === 'gold';
+  const limb = (type: string): Enemy | undefined => v.limbs.find((l) => l.type === type);
+  const at = (l: Enemy): [number, number] => [l.x + l.w / 2, l.y + l.h / 2];
+  const during = (action: string): 'startup' | 'active' | 'recovery' | null => (v.action === action ? v.phase : null);
+  const breathe = Math.sin(frame / 30) * 0.8;
+  const shoulder: [number, number] = [cx + f * 8, base - 40 + breathe];
+  const head: [number, number] = [cx + f * 9, base - 49 + breathe];
+
+  const mace = limb('trieuse_mace');
+  const eyes = limb('trieuse_eyes');
+  const maw = limb('trieuse_maw');
+
+  // Where the club is: hanging, raised for the slam, or driven into the floor.
+  const slam = during('boss_slam');
+  let club: [number, number] | null = null;
+  if (mace) {
+    const [mx, my] = at(mace);
+    club = slam === 'startup' ? [mx - f * 14 + f * v.k * 6, my - 34] : slam === 'active' ? [mx + f * 22, base - 8] : slam === 'recovery' ? [mx + f * (22 - v.k * 20), base - 8 - v.k * 4] : [mx + f * 2, my + 6];
+  }
+  const gaze = during('boss_gaze');
+  const bite = during('boss_bite');
+
+  if (gold) {
+    if (mace?.golden && club) {
+      for (let i = 0; i < 3; i++) oval(ctx, i % 2 ? GOLDS.l : GOLDS.m, club[0] + f * (i * 2 - 2), club[1] - 3 + i * 3, 5 - i, 2);
+      line(ctx, GOLDS.d, 1.2, [shoulder[0] + f * 6, shoulder[1], (shoulder[0] + club[0]) / 2 + f * 6, (shoulder[1] + club[1]) / 2 - 3, club[0], club[1]]);
+    }
+    if (eyes?.golden) {
+      const [ex, ey] = at(eyes);
+      for (const [dx, dy, r] of [[0, 0, 3.4], [-5, 2, 2.2], [5, 1, 2.4], [-2, -4, 1.8], [3, -4, 1.6]] as const) eyeball(ctx, GOLDS, ex + dx, ey + dy, r, f, 0, false, true);
+    }
+    if (maw?.golden) {
+      const [mx, my] = at(maw);
+      for (let i = 0; i < 4; i++) for (const side of [-1, 1]) poly(ctx, GOLDS.l, [mx + side * 5, my - 6 + i * 4, mx + side * 5, my - 3 + i * 4, mx + side * 1.5, my - 4.5 + i * 4]);
+    }
+    return;
+  }
+
+  // Legs: four stumps that do not bend.
+  const walk = Math.abs(e.vx) > 3 && e.grounded ? frame / 7 : 0;
+  for (const i of [-1.5, -0.5, 0.5, 1.5]) {
+    const lift = Math.max(0, Math.sin(walk + i * 2)) * 2;
+    line(ctx, INK, 8, [cx + i * 9, base - 14, cx + i * 10, base - 1 - lift]);
+    line(ctx, '#4f1622', 5.4, [cx + i * 9, base - 14, cx + i * 10, base - 1 - lift]);
+  }
+  // The heap of the body, and the hump of the shoulders.
+  const heap = (x: number, y: number, rx: number, ry: number, hi: string, lo: string): void => {
+    oval(ctx, INK, x, y, rx + 1.5, ry + 1.5);
+    const g = ctx.createRadialGradient(x - f * rx * 0.3, y - ry * 0.4, 2, x, y, Math.max(rx, ry) + 2);
+    g.addColorStop(0, hi);
+    g.addColorStop(0.6, lo);
+    g.addColorStop(1, '#2a0d14');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+  };
+  heap(cx - f * 2, base - 25 + breathe * 0.5, 20, 19, '#a84050', '#7c2433');
+  heap(cx - f * 6, base - 41 + breathe, 15, 12, '#7c2433', '#4f1622');
+  // Patches of other bodies, sewn in.
+  oval(ctx, ROT.m, cx - f * 10, base - 22, 6, 5);
+  oval(ctx, ROT.l, cx - f * 11, base - 23, 3, 2.4);
+  oval(ctx, BONE.d, cx + f * 3, base - 14, 5, 3);
+  for (let i = 0; i < 5; i++) line(ctx, BONE.m, 0.8, [cx - f * 16 + f * i * 3, base - 28 - (i % 2) * 2, cx - f * 15 + f * i * 3, base - 16 + (i % 2) * 2]);
+  for (let i = 0; i < 4; i++) line(ctx, BONE.l, 1, [cx - 9 + i * 6, base - 9, cx - 10 + i * 6 + Math.sin(frame / 20 + i), base - 2]);
+  // A small head sunk between the shoulders: it only looks at what it sorts.
+  oval(ctx, INK, head[0], head[1], 6.2, 5.6);
+  oval(ctx, '#7c2433', head[0], head[1], 5, 4.4);
+  oval(ctx, '#2a0d14', head[0] + f * 2, head[1], 1.6, 1.2);
+  line(ctx, BONE.l, 1, [head[0] + f * 1, head[1] + 2.6, head[0] + f * 4.5, head[1] + 2.8]);
+  // Two thin hands that never stop sorting.
+  for (const i of [0, 1]) {
+    const hx = cx + f * (15 + i * 3 + Math.sin(frame / 9 + i * 2) * 2);
+    const hy = base - 26 + i * 5 + Math.cos(frame / 9 + i * 2) * 2;
+    line(ctx, INK, 3, [cx + f * 8, base - 32 + i * 4, hx, hy]);
+    line(ctx, '#a84050', 1.6, [cx + f * 8, base - 32 + i * 4, hx, hy]);
+    disc(ctx, BONE.l, hx + f, hy, 1.2);
+  }
+  const stump = (x: number, y: number): void => {
+    disc(ctx, INK, x, y, 4.4);
+    disc(ctx, '#4f1622', x, y, 3.4);
+    disc(ctx, BONE.l, x, y, 1.3);
+    if ((frame >> 3) % 3 === 0) px1(ctx, '#a84050', x, y + 4 + ((frame >> 2) % 4));
+  };
+
+  // The ventral maw.
+  if (maw) {
+    const [mx, my] = at(maw);
+    const open = bite === 'startup' ? 2 + v.k * 5 : bite === 'active' ? 1 : 3.5 + Math.sin(frame / 15) * 1;
+    const jut = bite === 'active' ? f * 6 : 0;
+    oval(ctx, INK, mx + jut, my, 4 + open, 9);
+    oval(ctx, '#2a0d14', mx + jut, my, 2.6 + open, 7.6);
+    for (let i = 0; i < 4; i++) {
+      for (const side of [-1, 1]) {
+        const tx = mx + jut + side * (2.6 + open);
+        poly(ctx, BONE.l, [tx, my - 6.5 + i * 4, tx, my - 3.5 + i * 4, tx - side * 3, my - 5 + i * 4]);
+      }
+    }
+  } else stump(cx + f * 14, cy + 12);
+
+  // The cluster of eyes, on its stalk above the head.
+  if (eyes) {
+    const [ex, ey] = at(eyes);
+    line(ctx, INK, 4.4, [head[0] - f * 2, head[1] - 3, ex - f * 3, ey + 8, ex, ey + 2]);
+    line(ctx, '#7c2433', 2.6, [head[0] - f * 2, head[1] - 3, ex - f * 3, ey + 8, ex, ey + 2]);
+    const flare = gaze === 'startup' && (frame >> 2) % 2 === 0;
+    const down = gaze ? 0.9 : 0.2;
+    for (const [dx, dy, r] of [[0, 0, 3.4], [-5, 2, 2.2], [5, 1, 2.4], [-2, -4, 1.8], [3, -4, 1.6]] as const) {
+      if (flare) {
+        disc(ctx, INK, ex + dx, ey + dy, r + 1);
+        disc(ctx, '#f0ead2', ex + dx, ey + dy, r);
+      } else eyeball(ctx, BONE, ex + dx, ey + dy, r, f, down, false, false);
+    }
+  } else stump(head[0] - f * 2, head[1] - 6);
+
+  // The mace arm, drawn last: it is what comes at the player.
+  if (mace && club) {
+    const ex = (shoulder[0] + club[0]) / 2 + f * 6;
+    const ey = (shoulder[1] + club[1]) / 2 - (slam === 'startup' ? 6 : 2);
+    line(ctx, INK, 9, [shoulder[0], shoulder[1], ex, ey, club[0], club[1]]);
+    line(ctx, '#7c2433', 6, [shoulder[0], shoulder[1], ex, ey]);
+    line(ctx, '#a84050', 6.6, [ex, ey, club[0], club[1]]);
+    oval(ctx, INK, club[0], club[1], 9.5, 9);
+    oval(ctx, '#7c2433', club[0], club[1], 8, 7.6);
+    for (const a of [-1, -0.3, 0.4, 1.1]) {
+      const ca = Math.cos(a) * f;
+      const sa = Math.sin(a);
+      poly(ctx, BONE.l, [club[0] + ca * 6 - sa * 1.6, club[1] + sa * 6 + ca * 1.6 * f, club[0] + ca * 6 + sa * 1.6, club[1] + sa * 6 - ca * 1.6 * f, club[0] + ca * 13, club[1] + sa * 13]);
+    }
+    for (let i = 0; i < 3; i++) {
+      oval(ctx, INK, club[0] + f * (i * 2.4 - 1.5), club[1] - 3.4 + i * 3.6, 6 - i * 0.6, 2.8, f * 0.3);
+      oval(ctx, i === 1 ? CHITIN.d : CHITIN.m, club[0] + f * (i * 2.4 - 1.5), club[1] - 3.4 + i * 3.6, 5.2 - i * 0.6, 2, f * 0.3);
+    }
+  } else if (!mace) stump(shoulder[0] + f * 8, shoulder[1] + 2);
+}
+
+function px1(ctx: Ctx, color: string, x: number, y: number): void {
+  ctx.fillStyle = color;
+  ctx.fillRect(Math.round(x), Math.round(y), 1, 1);
 }

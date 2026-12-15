@@ -193,8 +193,17 @@ mangé. Constantes dans `tuning.json` § `drops` :
 - **Horloge : le repas du Roi** (`tuning.clock.*`, `level.json` : `plan.tolls`, `plan.huntWave`).
   La cloche sonne à intervalle fixe ; chaque coup fait tomber des restes (des ennemis, donc du
   butin) dans la salle où se trouve le joueur. Après le dernier coup, les restes ne cessent plus
-  de tomber : c'est l'état provisoire qui tient la place du boss venant chercher le joueur.
+  de tomber si le niveau n'a pas de boss libre ; sinon c'est le boss qui vient (ci-dessous).
   L'horloge démarre quand on quitte la Fosse et s'arrête pendant le menu de cuve.
+- **Boss : la Trieuse** (`enemies.json` : `trieuse` et `trieuse_*`, `level.json` : `plan.boss`).
+  Un corps et trois membres tranchables, chacun avec ses PV et son attaque : bras-masse (frappe
+  au sol), grappe d'yeux (rayon au ras du sol, à sauter), gueule ventrale (morsure de près).
+  Un membre tranché tombe en cadavre à butin garanti ; un des trois est doré, tiré par la graine.
+  Tant qu'il reste un membre, le corps est protégé (`armorWithLimbs`). Avec moins de
+  `soloBelowLimbs` membres, elle lance des carcasses et charge, et attaque plus souvent.
+  Elle attend dans la Table de tri, sous la première salle de combat. Au dernier coup de cloche
+  elle tombe dans la salle du joueur, puis le suit (`tuning.clock.bossFollowSeconds`).
+  La tuer puis la manger soigne (`eatHeal`) et termine le niveau (`world.cleared`).
 - Mourir relance une run : nouvelle graine, nouveau tirage, corps nu.
 
 ## 4. Combat et sensations
@@ -332,6 +341,11 @@ Toutes en configuration, toutes à valider :
 | Coque du Porte-coque | absorbe 85 % des dégâts de face ; dos, dessus et feu passent en entier | `enemies.json` : `frontArmor`, `turnFrames` |
 | Butin de la Vermine | 12 % au lieu de 45 % | `enemies.json` : `dropChance` |
 | Vagues de la Fosse | supprimées : l'horloge fournit les renforts | `respawns` de la salle |
+| Corps de la Trieuse | n'encaisse que 40 % des dégâts tant qu'il lui reste un membre | `enemies.json` : `armorWithLimbs` |
+| Membres restants à sa mort | perdus, sans butin : il faut trancher avant de tuer | `sim/boss.ts` |
+| Membre doré de la Trieuse | un sur trois, tiré par la graine | `sim/boss.ts` |
+| Porte de la Table de tri | ouverte dès le début | `level.json` : `plan.bossSealed` |
+| Fin du monde 1 | bandeau de fin, R relance ; le monde 2 n'existe pas | `ui.ts` |
 | Départ de l'horloge | en quittant la Fosse, pas avant | `tuning.clock.startsOnLeavingStart` |
 | Écholocalisation | onde périodique émise par le glob ; les chocs en émettent aussi | `tuning.echo.*` |
 
@@ -348,3 +362,10 @@ Ouvertes après la livraison « combos, stature, cinématique » :
 - Faut-il un corps greffé sans yeux moins aveugle (vue trouble de base) ? Non implémenté : toute
   greffe d'yeux donne déjà une vue utilisable.
 - Monde 1 : biome, ennemis, boss, nouveaux éléments, horloge. Proposition à écrire avant de coder.
+
+Ouvertes après la livraison « la Trieuse » :
+
+- Équilibrage du boss (PV, dégâts, cadence, 40 % d'armure) : jamais joué par un humain.
+- Faut-il sceller sa porte jusqu'à la cloche, ou garder le défi anticipé ?
+- Les membres non tranchés sont perdus à sa mort : assez lisible pour le joueur ?
+- Que se passe-t-il après le Charnier (transition vers le monde 2) ?

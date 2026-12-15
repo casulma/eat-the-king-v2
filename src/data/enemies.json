@@ -222,5 +222,86 @@
     "dropTable": {
       "legs": 1
     }
+  },
+  "trieuse": {
+    "name": "La Trieuse",
+    "ai": "boss",
+    "hp": 320,
+    "w": 40,
+    "h": 54,
+    "speed": 28,
+    "aggroRange": 400,
+    "cooldownFrames": 70,
+    "unstoppable": true,
+    "armorWithLimbs": 0.6,
+    "eatHeal": 60,
+    "keepAway": 56,
+    "limbs": [
+      {
+        "type": "trieuse_mace",
+        "dx": 22,
+        "dy": -4,
+        "attack": "boss_slam",
+        "range": 74
+      },
+      {
+        "type": "trieuse_eyes",
+        "dx": 2,
+        "dy": -36,
+        "attack": "boss_gaze",
+        "range": 320
+      },
+      {
+        "type": "trieuse_maw",
+        "dx": 14,
+        "dy": 12,
+        "attack": "boss_bite",
+        "range": 46
+      }
+    ],
+    "solo": [
+      {
+        "attack": "boss_throw",
+        "range": 320
+      },
+      {
+        "attack": "boss_charge",
+        "range": 260
+      }
+    ],
+    "soloBelowLimbs": 2
+  },
+  "trieuse_mace": {
+    "name": "Bras-masse",
+    "ai": "limb",
+    "hp": 80,
+    "w": 16,
+    "h": 22,
+    "unstoppable": true,
+    "guaranteed": [
+      "carapace"
+    ]
+  },
+  "trieuse_eyes": {
+    "name": "Grappe d'yeux",
+    "ai": "limb",
+    "hp": 60,
+    "w": 16,
+    "h": 14,
+    "unstoppable": true,
+    "guaranteed": [
+      "eyes"
+    ]
+  },
+  "trieuse_maw": {
+    "name": "Gueule ventrale",
+    "ai": "limb",
+    "hp": 70,
+    "w": 14,
+    "h": 16,
+    "unstoppable": true,
+    "guaranteed": [
+      "maw"
+    ]
   }
 }

@@ -8,7 +8,10 @@ import type { Fx } from './fx';
 import { drawIntro, INTRO_END } from './intro';
 import { quantize } from './palette';
 import { DOORS } from '../sim/types';
-import { drawCorpse, drawDoor, drawEnemy, drawFlames, drawGlob, drawVat, GLOB_R } from './sprites';
+import { bossCore, livingLimbs } from '../sim/boss';
+import { getAttack } from '../sim/config';
+import { drawBoss, drawCorpse, drawDoor, drawEnemy, drawFlames, drawGlob, drawVat, GLOB_R } from './sprites';
+import type { BossView } from './sprites';
 import type { GlobPose } from './sprites';
 
 /** Internal resolution of the game image. */
@@ -64,6 +67,23 @@ export interface VatAnim {
 export const VAT_ANIM = { attach: 55, reveal: 70, end: 150 };
 
 const SPRITE = 72;
+
+/** The boss as the renderer needs it, or null when it is not in this room. */
+export function bossViewOf(world: World): BossView | null {
+  const core = bossCore(world);
+  const boss = world.boss;
+  if (!core || !boss) return null;
+  let phase: BossView['phase'] = null;
+  let k = 0;
+  if (boss.action) {
+    const a = getAttack(world.cfg, boss.action);
+    const f = boss.frame;
+    if (f < a.startup) [phase, k] = ['startup', f / Math.max(1, a.startup)];
+    else if (f < a.startup + a.active) [phase, k] = ['active', (f - a.startup) / Math.max(1, a.active)];
+    else [phase, k] = ['recovery', (f - a.startup - a.active) / Math.max(1, a.recovery)];
+  }
+  return { core, limbs: livingLimbs(world), action: boss.action, phase, k };
+}
 
 export function poseOf(world: World, fx: Fx): GlobPose {
   const p = world.player;
@@ -256,6 +276,28 @@ export class Renderer {
         px(ctx, '#a84050', e.x, e.y - 14, Math.max(1, Math.round((e.w * e.hp) / e.maxHp)), 2);
       }
     }
+    const bossView = bossViewOf(world);
+    if (bossView) {
+      drawBoss(ctx, bossView, world.frame, 'flesh');
+      const c = bossView.core;
+      const box = world.boss?.box;
+      if (box && bossView.action === 'boss_gaze') {
+        // The gaze rakes the floor.
+        const y = Math.round(box.y + box.h / 2 + Math.sin(world.frame * 1.3));
+        ctx.fillStyle = 'rgba(160,106,216,0.55)';
+        ctx.fillRect(box.x, y - 3, box.w, 7);
+        ctx.fillStyle = '#f0ead2';
+        ctx.fillRect(box.x, y, box.w, 1);
+      } else if (bossView.action === 'boss_gaze' && bossView.phase === 'startup') {
+        // The warning: a thin line where the beam will pass.
+        const a = getAttack(world.cfg, 'boss_gaze');
+        if (a.hitbox && (world.frame >> 2) % 2 === 0) {
+          const warn = hitboxRect(c, c.facing, a.hitbox);
+          ctx.fillStyle = 'rgba(160,106,216,0.5)';
+          ctx.fillRect(warn.x, Math.round(warn.y + warn.h / 2), warn.w, 1);
+        }
+      }
+    }
     for (const e of world.enemies) if (e.burn > 0) drawFlames(ctx, e.x - 1, e.y + e.h * 0.55, e.w + 2, e.h * 0.7, world.frame, e.id);
     for (const h of world.hazards) {
       const dying = Math.min(1, h.life / 30);
@@ -265,6 +307,16 @@ export class Renderer {
       const enemy = pr.owner === 'enemy';
       const cx = pr.x + pr.w / 2;
       const cy = pr.y + pr.h / 2;
+      if (pr.gravity > 0 && pr.burn <= 0) {
+        ctx.fillStyle = '#050406';
+        ctx.fillRect(Math.round(cx - 6), Math.round(cy - 5), 12, 10);
+        ctx.fillStyle = '#4f1622';
+        ctx.fillRect(Math.round(cx - 5), Math.round(cy - 4), 10, 8);
+        ctx.fillStyle = '#a39684';
+        ctx.fillRect(Math.round(cx - 3 + ((world.frame >> 2) % 3)), Math.round(cy - 2), 5, 1);
+        ctx.fillRect(Math.round(cx - 2), Math.round(cy + 1), 4, 1);
+        continue;
+      }
       if (pr.gravity > 0) {
         ctx.fillStyle = '#050406';
         ctx.fillRect(Math.round(cx - 4), Math.round(cy - 4), 8, 8);
@@ -369,6 +421,7 @@ export class Renderer {
       else if (p.profile.flags.senseEnemies) hole(e.x + e.w / 2, e.y + e.h / 2, 26, 0.7);
     }
     if (p.burn > 0 || (a?.channel && a.burn && phase?.phase === 'active')) hole(p.x + p.w / 2 + p.facing * 20, p.y + p.h / 2, 70, 0.9);
+    if (bossView) hole(bossView.core.x + bossView.core.w / 2, bossView.core.y + 10, 70, 0.6);
     for (const v of room.vats) hole(v.x, v.y - 22, 62 + Math.sin(world.frame / 30) * 4, 0.85);
     for (const id of DOORS) {
       const at = room.doors[id];
@@ -394,6 +447,7 @@ export class Renderer {
     gc.translate(ox, oy);
     for (const c of world.corpses) drawCorpse(gc, c, 'gold', showLoot, world.frame);
     for (const e of world.enemies) drawEnemy(gc, e, getEnemyDef(world.cfg, e.type).ai, world.frame, 'gold');
+    if (bossView) drawBoss(gc, bossView, world.frame, 'gold');
     if (p.state !== 'dead' && !blink) drawGlob(gc, pose, { pass: 'gold' });
     this.hardenAlpha(gc, VIEW_W, VIEW_H);
     ctx.drawImage(this.goldLayer.canvas, 0, 0);

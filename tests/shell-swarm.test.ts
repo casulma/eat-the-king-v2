@@ -109,7 +109,7 @@ describe('the golden niche', () => {
       expect(host).toBeGreaterThan(0);
       expect(nodes[host]!.room).not.toBe(cfg.level.plan.vat);
       expect(nodes[niche]!.links.entry).toEqual({ to: host, door: 'branch', sealed: false });
-      expect(nodes.filter((n) => n.links.branch?.sealed)).toHaveLength(1);
+      expect(nodes[host]!.links.branch!.to).toBe(niche);
     }
   });
 

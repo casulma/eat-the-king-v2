@@ -1,7 +1,7 @@
 # Monde 1 — Le Charnier
 
 Proposition validée par Lucas. Avancement : étapes 1 (salles, passages), 2 (feu, glande, Bouilleur) et 3 (Porte-coque, Vermine,
-Niche dorée) et 4 (horloge) livrées ; l'étape 5 (la Trieuse) n'est pas codée.
+Niche dorée), 4 (horloge) et 5 (la Trieuse) livrées. Le monde 1 est complet, jamais équilibré par un joueur.
 
 ## Idée
 
@@ -78,7 +78,12 @@ Chaque étape est une livraison jouable, avec arrêt pour que tu joues.
    ordinaire : le doré ne se trouve plus que dans la Niche.
 4. Horloge et cloche. **Livré.** En attendant la Trieuse, le dernier coup fait pleuvoir les
    restes sans fin au lieu d'amener le boss. L'horloge ne démarre qu'en quittant la Fosse.
-5. La Trieuse.
+5. La Trieuse. **Livré.** Écarts et choix par défaut : la porte de la Table de tri n'est pas
+   scellée (`plan.bossSealed`), on peut aller la défier avant la cloche ; au dernier coup, c'est
+   elle qui tombe dans la salle du joueur puis le suit de salle en salle, blessures conservées ;
+   tant qu'il lui reste un membre, son corps n'encaisse que 40 % des dégâts ; les membres encore
+   attachés à sa mort sont perdus (pas de butin) ; le membre doré est tiré par la graine ;
+   le monde 2 n'existe pas : la manger affiche la fin du Charnier.
 
 ## Décisions à prendre
 

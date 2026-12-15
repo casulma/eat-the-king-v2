@@ -137,8 +137,29 @@ export class Fx {
         break;
       case 'bell':
         this.shake = Math.max(this.shake, e.last ? 9 : 5);
-        this.toast(e.last ? 'Dernier coup de cloche. Le puits se déverse.' : `La cloche sonne : le Roi mange. Des restes tombent. (${e.toll})`);
+        this.toast(e.last ? 'Dernier coup de cloche.' : `La cloche sonne : le Roi mange. Des restes tombent. (${e.toll})`);
         pulse(world.player.x, world.player.y, 4);
+        break;
+      case 'sever':
+        this.shake = Math.max(this.shake, 9);
+        this.burst(e.x, e.y, 26, e.golden ? '#e2b33c' : '#6e1f2c', 230);
+        this.toast(`${e.name} tranché${e.name.startsWith('Gr') || e.name.startsWith('Gu') ? 'e' : ''}. Mangez-le.`, e.golden);
+        pulse(e.x, e.y, 2);
+        break;
+      case 'bossArrives':
+        this.shake = 10;
+        this.toast('La Trieuse a quitté sa table. Elle vient vous chercher.');
+        break;
+      case 'bossDeath':
+        this.shake = 14;
+        this.burst(e.x, e.y, 60, '#6e1f2c', 280);
+        this.toast('La Trieuse est morte. Mangez-la.');
+        pulse(e.x, e.y, 4);
+        break;
+      case 'levelCleared':
+        this.shake = 6;
+        this.toasts = this.toasts.filter((t) => t.text !== 'Mangé. Rien à en tirer.');
+        this.toast('La Trieuse est en vous.');
         break;
       case 'block':
         this.burst(e.x, e.y, 6, '#a39684', 150);

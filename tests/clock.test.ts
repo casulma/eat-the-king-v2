@@ -64,8 +64,9 @@ describe('the bell', () => {
     }
   });
 
-  it('after the last toll the remains keep falling', () => {
+  it('without a boss, after the last toll the remains keep falling', () => {
     const w = world();
+    w.cfg.level.plan.boss = undefined;
     leavePit(w);
     const t = w.cfg.tuning.clock;
     const total = totalTolls(w);

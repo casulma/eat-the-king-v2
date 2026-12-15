@@ -128,6 +128,7 @@
     "warningSeconds": 10,
     "huntWaveSeconds": 25,
     "dropMinDistance": 70,
-    "dropMaxDistance": 150
+    "dropMaxDistance": 150,
+    "bossFollowSeconds": 4
   }
 }

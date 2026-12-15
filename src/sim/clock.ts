@@ -1,5 +1,6 @@
 import { emit } from './combat';
 import { getEnemyDef } from './config';
+import { bossCore, summonBoss } from './boss';
 import { spawnEnemy } from './enemies';
 import { worldRng } from './rng';
 import type { Reinforcement, World } from './types';
@@ -40,12 +41,19 @@ export function dropReinforcements(world: World, wave: Reinforcement[]): void {
 export function updateClock(world: World): void {
   const t = world.cfg.tuning.clock;
   const clock = world.clock;
-  if (!t.enabled) return;
+  if (!t.enabled || world.cleared) return;
   if (!clock.running) {
     if (t.startsOnLeavingStart && world.node === 0) return;
     clock.running = true;
   }
   const total = totalTolls(world);
+  const hasBoss = Boolean(world.cfg.level.plan.boss) && !world.cfg.level.plan.bossSealed;
+  if (clock.tolls >= total && hasBoss) {
+    // The boss hunts: if the player slips into another room, it follows after a moment.
+    const boss = world.boss;
+    if (boss && !boss.defeated && !bossCore(world) && ++boss.followTimer >= t.bossFollowSeconds * 60) summonBoss(world);
+    return;
+  }
   if (clock.tolls >= total) {
     if (t.huntWaveSeconds > 0 && ++clock.huntTimer >= t.huntWaveSeconds * 60) {
       clock.huntTimer = 0;
@@ -58,7 +66,8 @@ export function updateClock(world: World): void {
   clock.tolls++;
   const last = clock.tolls >= total;
   emit(world, { type: 'bell', toll: clock.tolls, last });
-  dropReinforcements(world, last ? world.cfg.level.plan.huntWave : (world.cfg.level.plan.tolls[clock.tolls - 1] ?? []));
+  if (last && hasBoss) summonBoss(world);
+  else dropReinforcements(world, last ? world.cfg.level.plan.huntWave : (world.cfg.level.plan.tolls[clock.tolls - 1] ?? []));
 }
 
 /** 0..1 progress toward the next toll, for the display. */

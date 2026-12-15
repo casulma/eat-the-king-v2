@@ -30,15 +30,16 @@ describe('level layout', () => {
     for (let seed = 0; seed < 200; seed++) {
       const rooms = layout(seed);
       expect(rooms[0]).toBe(plan.start);
-      expect(rooms.length).toBe(1 + plan.combatCount + 2);
+      expect(rooms.length).toBe(1 + plan.combatCount + 3);
+      expect(rooms[rooms.length - 2]).toBe(plan.boss);
       expect(rooms[rooms.length - 1]).toBe(plan.golden);
       expect(new Set(rooms).size).toBe(rooms.length);
       expect(rooms.indexOf(plan.vat)).toBeGreaterThan(1);
-      for (const id of rooms.slice(1, -1)) expect(id === plan.vat || plan.combat.includes(id)).toBe(true);
+      for (const id of rooms.slice(1, -2)) expect(id === plan.vat || plan.combat.includes(id)).toBe(true);
     }
   });
 
-  it('links every door both ways, onto doors that exist, and seals the boss gate', () => {
+  it('links every door both ways, onto doors that exist', () => {
     for (let seed = 0; seed < 50; seed++) {
       const nodes = buildLevel(cfg, Rng.fromSeed(seed));
       let sealed = 0;
@@ -54,7 +55,7 @@ describe('level layout', () => {
           expect(back.door).toBe(id);
         }
       });
-      expect(sealed).toBe(1);
+      expect(sealed).toBe(0);
     }
   });
 });
@@ -84,8 +85,8 @@ describe('walking between rooms', () => {
     expect(w.enemies.length).toBe(here - 1); // what was killed stays dead
   });
 
-  it('the sealed gate refuses, and combat can lock the doors when configured', () => {
-    const w = quietWorld(3);
+  it('a sealed gate refuses, and combat can lock the doors when configured', () => {
+    const w = quietWorld(3, (cfg) => (cfg.level.plan.bossSealed = true));
     goTo(w, 'exit');
     goTo(w, 'branch');
     expect(w.node).toBe(1);

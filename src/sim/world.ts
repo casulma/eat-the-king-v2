@@ -1,4 +1,5 @@
 import { centerOf, emit, resolveEnemyHits, resolvePlayerHits, updateBurn, updateCorpses, updateHazards, updateProjectiles } from './combat';
+import { spawnBoss, updateBoss } from './boss';
 import { updateClock } from './clock';
 import { getEnemyDef, getRoom } from './config';
 import { createLevel, useDoor } from './level';
@@ -32,6 +33,8 @@ export function createWorld(cfg: GameConfig, seed: number): World {
     carcassSpawned: false,
     firstKillDone: false,
     respawnTimer: 0,
+    boss: null,
+    cleared: false,
     clock: { running: false, frame: 0, tolls: 0, huntTimer: 0 },
     prevInput: { ...NO_INPUT },
   };
@@ -50,6 +53,11 @@ export function spawnWave(world: World, fromSky: boolean): void {
       if (spec.x >= s.x && spec.x <= s.x + s.w) ground = Math.max(ground, s.y);
     }
     const y = ground - def.h - (def.hover ?? 0) - 1;
+    if (def.ai === 'boss') {
+      // There is only one: if it already left its room to hunt, it is not here.
+      if (!world.boss) spawnBoss(world, spec.type, spec.x, ground - def.h - 1);
+      continue;
+    }
     const count = spec.count ?? 1;
     for (let i = 0; i < count; i++) {
       const x = spec.x + (i - (count - 1) / 2) * (def.w + 4);
@@ -97,9 +105,15 @@ function updateEating(world: World): void {
   if (corpse.progress < 1) return;
   world.corpses = world.corpses.filter((c) => c !== corpse);
   p.inventory.push(...corpse.loot);
-  p.hp = Math.min(p.maxHp, p.hp + t.heal + p.profile.stats.eatHeal);
+  const eaten = getEnemyDef(world.cfg, corpse.type);
+  p.hp = Math.min(p.maxHp, p.hp + t.heal + p.profile.stats.eatHeal + (eaten.eatHeal ?? 0));
   const c = centerOf(corpse);
   emit(world, { type: 'eat', x: c.x, y: c.y, loot: corpse.loot });
+  // Eating the boss ends the level.
+  if (eaten.ai === 'boss' && !world.cleared) {
+    world.cleared = true;
+    emit(world, { type: 'levelCleared' });
+  }
 }
 
 /** Advances the world by exactly one sixtieth of a second. */
@@ -124,6 +138,7 @@ export function stepWorld(world: World, input: InputFrame): void {
 
   updatePlayer(world, input);
   updateEnemies(world);
+  updateBoss(world);
   updateProjectiles(world);
   resolvePlayerHits(world);
   resolveEnemyHits(world);

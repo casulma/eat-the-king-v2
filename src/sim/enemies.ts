@@ -156,5 +156,9 @@ function updateEnemy(world: World, e: Enemy): void {
 }
 
 export function updateEnemies(world: World): void {
-  for (const e of [...world.enemies]) updateEnemy(world, e);
+  for (const e of [...world.enemies]) {
+    // The boss and its limbs have their own brain (see boss.ts).
+    const ai = getEnemyDef(world.cfg, e.type).ai;
+    if (ai !== 'boss' && ai !== 'limb') updateEnemy(world, e);
+  }
 }

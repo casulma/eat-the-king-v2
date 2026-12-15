@@ -4,6 +4,7 @@ import { hitboxRect } from '../sim/physics';
 import { attackPhase } from '../sim/player';
 import { SLOTS } from '../sim/types';
 import type { Rect, World } from '../sim/types';
+import { bossCore, livingLimbs } from '../sim/boss';
 import { clockProgress, totalTolls } from '../sim/clock';
 import { nearbyDoor } from '../sim/level';
 import { nearbyVat } from '../sim/vat';
@@ -104,7 +105,10 @@ export class Ui {
       if (!branch) return;
       this.box({ x: x + 3, y: y + 7, w: 1, h: 4 }, '#3f3540', null);
       if (branch.sealed) this.box({ x: x + 1, y: y + 11, w: 5, h: 5 }, '#4f1622', PAL.flesh);
-      else cell(branch.to, x, y + 11, true);
+      else if (world.nodes[branch.to]?.room === world.cfg.level.plan.boss) {
+        const here = branch.to === world.node;
+        this.box({ x: x + 1, y: y + 11, w: 5, h: 5 }, here ? PAL.bone : world.boss?.defeated ? '#574a52' : '#4f1622', PAL.flesh);
+      } else cell(branch.to, x, y + 11, true);
     });
   }
 
@@ -185,6 +189,29 @@ export class Ui {
       }
       this.map(world);
       this.clock(world);
+    }
+    const core = bossCore(world);
+    if (core && world.mode === 'play') {
+      const w = 220;
+      const x = UI_W / 2 - w / 2;
+      const y = UI_H - 30;
+      this.text(world.cfg.enemies[core.type]?.name ?? '', UI_W / 2, y - 10, PAL.bone, 8, 'center');
+      this.box({ x, y, w, h: 5 }, PAL.void, PAL.stoneEdge);
+      this.box({ x: x + 1, y: y + 1, w: Math.max(0, ((w - 2) * core.hp) / core.maxHp), h: 3 }, PAL.flesh, null);
+      const specs = world.cfg.enemies[core.type]?.limbs ?? [];
+      const alive = livingLimbs(world);
+      specs.forEach((spec, i) => {
+        const limb = alive.find((l) => l.type === spec.type);
+        const lx = x + i * (w / specs.length);
+        const lw = w / specs.length - 4;
+        this.box({ x: lx + 2, y: y + 7, w: lw, h: 2 }, PAL.void, null);
+        if (limb) this.box({ x: lx + 2, y: y + 7, w: (lw * limb.hp) / limb.maxHp, h: 2 }, limb.golden ? PAL.gold : PAL.bone, null);
+      });
+    }
+    if (world.cleared && world.mode === 'play') {
+      this.box({ x: 0, y: UI_H / 2 - 26, w: UI_W, h: 44 }, 'rgba(5,4,6,0.75)', null);
+      this.text('Le Charnier est derrière vous.', UI_W / 2, UI_H / 2 - 20, PAL.bone, 12, 'center');
+      this.text("La suite du puits n'est pas encore creusée.   R : nouvelle descente", UI_W / 2, UI_H / 2, '#8a8090', 7, 'center');
     }
     if (world.mode === 'dead') {
       this.box({ x: 0, y: 0, w: UI_W, h: UI_H }, 'rgba(0,0,0,0.55)', null);
