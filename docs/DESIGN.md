@@ -68,13 +68,34 @@ La source de vérité est `src/data/grafts.json`. Résumé :
 
 Chaque case a une variante **dorée** (valeurs supérieures et un petit plus, voir le JSON).
 
+### Issue d'une greffe
+
+Une greffe peut ne pas prendre comme prévu. L'issue est tirée dans la cuve, au moment de la
+greffe (choisie ou aléatoire), selon les poids de `grafts.json` § `outcomes` :
+
+| Issue | Effet | Poids |
+| --- | --- | --- |
+| saine | la greffe prend | 50 |
+| nécrosée | efficacité × 0,65 (dégâts, saut, portée de vision…) | 17 |
+| vigoureuse | efficacité × 1,3 | 11 |
+| dégénérée | tissu imprévu : un compromis tiré dans `mutations` (ex. +25 % de dégâts, −12 % de vitesse) | 16 |
+| rejetée | l'élément est perdu, le corps ne change pas | 6 |
+
+- Des yeux nécrosés sur la tête ne donnent plus la vision complète, mais un cercle
+  (`impairedSightRadius`).
+- Les organes de la première créature sont « stables » : ils prennent toujours (sinon un rejet
+  des jambes bloquerait la salle).
+- L'issue se voit sur le corps : chairs noircies, greffe plus grosse, excroissances.
+- La cuve montre la greffe en gros plan (organe descendu, suture, verdict).
+
 ### Primitives d'effet
 
 Le code ne connaît pas les greffes, seulement ces primitives (`src/sim/grafts.ts`) :
 
 - `stat` : modifie une statistique du corps (`add`, `mul`, `max`).
   Stats : `jumpPower`, `airJumps`, `moveSpeedMult`, `armor`, `psychicResist`, `rearGuard`,
-  `thorns`, `contactDamage`, `knockbackResist`, `stompDamage`, `dodgeDamage`, `maxHpBonus`.
+  `thorns`, `contactDamage`, `knockbackResist`, `stompDamage`, `dodgeDamage`, `maxHpBonus`,
+  `damageMult`, `damageTakenMult`.
 - `flag` : `walk` (marche au lieu de rouler), `devour` (mange vite), `seeLoot`.
 - `vision` : `full`, `radius`, `cone`, `band`. Sans aucune source : écholocalisation seule.
 - `attack` : associe une attaque de `attacks.json` au bouton `attack` ou `special`.
@@ -84,6 +105,8 @@ Le code ne connaît pas les greffes, seulement ces primitives (`src/sim/grafts.t
 Tirage à la mort de l'ennemi (pour que `seeLoot` puisse le montrer), obtenu quand le cadavre est
 mangé. Constantes dans `tuning.json` § `drops` :
 
+0. le **premier combattant tué donne des yeux** (`drops.firstKillGivesRoomDrop`, élément dans
+   `room.json` § `firstKillDrop`) : on ne reste pas aveugle longtemps ;
 1. l'ennemi a une liste `guaranteed` (la première créature) → tous ces éléments, non dorés ;
 2. sinon : chance `baseChance` (`goldenEnemyChance` si l'ennemi est doré) d'obtenir **un** élément ;
 3. l'élément est choisi selon les poids `dropTable` de l'ennemi (`enemies.json`) ;
@@ -159,7 +182,8 @@ restent, seul le code est à réécrire. Le plus tôt est le mieux.
 
 ### Principes
 
-- Résolution interne **480 × 270**, mise à l'échelle sans lissage.
+- Résolution interne **320 × 180**, mise à l'échelle entière sans lissage. L'interface est dessinée
+  par-dessus dans un espace virtuel de 480 × 270.
 - Unités : pixels, secondes pour les vitesses, **images** pour les durées de combat.
 - `GameConfig` = `tuning` + `attacks` + `enemies` + `grafts` + `room` : la ressource unique de
   configuration, découpée en cinq fichiers JSON par domaine, entièrement modifiable en direct.
@@ -177,8 +201,23 @@ restent, seul le code est à réécrire. Le plus tôt est le mieux.
 ## 6. Images
 
 Style visé : pixel art sombre, dense, baroque, basse résolution, palette restreinte, **or réservé
-à la grâce dorée**. La livraison 1 n'utilise que des formes simples. Le pipeline proposé et ses
-limites sont dans `docs/ART_PIPELINE.md`.
+à la grâce dorée**. Références d'ambiance : Plastiboo (Vermis, Godhusk), Blasphemous. On n'en
+copie aucun élément.
+
+État actuel (`src/game`), entièrement dessiné par le code, sans fichier image :
+
+- `palette.ts` : 25 couleurs. La scène est dessinée en formes douces et dégradés, puis chaque
+  pixel est ramené à la palette avec un tramage ordonné : c'est ce qui donne le grain sale.
+- **L'or n'est pas dans la palette** : il est posé sur un calque à part, après le tramage et
+  l'obscurité. Il ne s'assombrit donc jamais.
+- `backdrop.ts` : mur du fond et sol générés une fois (maçonnerie, arches, coulures, chair
+  pendante, chaînes).
+- `sprites.ts` : le glob et un dessin par case de la table (16 greffes, grandes, animées par
+  l'attaque), les ennemis, les cadavres, la cuve. Les issues de greffe changent le dessin.
+- `render.ts` : obscurité percée par la lumière du glob et des cuves, brume, vignette.
+  Réglages dans `tuning.json` § `look`.
+
+Limites et suite : `docs/ART_PIPELINE.md`.
 
 ## 7. Livraison 1 : une salle
 

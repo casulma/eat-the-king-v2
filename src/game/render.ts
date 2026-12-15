@@ -1,54 +1,47 @@
 import { getEnemyDef } from '../sim/config';
 import { hitboxRect } from '../sim/physics';
-import type { Corpse, Enemy, Graft, Rect, Slot, World } from '../sim/types';
+import type { Body, Button, Graft, Slot, World } from '../sim/types';
+import { buildBackdrop } from './backdrop';
+import type { Backdrop } from './backdrop';
 import type { Fx } from './fx';
+import { quantize } from './palette';
+import { drawCorpse, drawEnemy, drawGlob, drawVat, GLOB_R } from './sprites';
+import type { GlobPose } from './sprites';
 
-export const VIEW_W = 480;
-export const VIEW_H = 270;
+/** Internal resolution of the game image. */
+export const VIEW_W = 320;
+export const VIEW_H = 180;
+/** Virtual resolution of the interface, and its ratio to the game image. */
+export const UI_W = 480;
+export const UI_H = 270;
+export const UI_K = UI_W / VIEW_W;
 
-/** Restrained palette. Gold is reserved for the golden grace. */
 export const PAL = {
-  void: '#07060a',
-  wall: '#100d14',
-  wallDetail: '#17131c',
-  stone: '#221d26',
-  stoneEdge: '#3a3140',
-  flesh: '#8c3b4a',
-  fleshDark: '#4d1f2b',
-  fleshLight: '#b8566a',
-  bone: '#c9bfa8',
-  chitin: '#74778a',
-  white: '#e8e0d0',
-  bile: '#6f8f3a',
-  bileDark: '#2f4420',
+  void: '#050406',
+  stoneEdge: '#3f3540',
+  flesh: '#a84050',
+  bone: '#d2c7a8',
+  white: '#f0ead2',
+  bile: '#86a043',
   psychic: '#a06ad8',
   echo: '170, 200, 205',
-  gold: '#e2b33c',
-  blood: '#6e1f2c',
-};
-
-const ELEMENT_COLOR: Record<string, string> = {
-  legs: PAL.bone,
-  maw: PAL.white,
-  eyes: PAL.white,
-  carapace: PAL.chitin,
+  gold: '#f2d568',
 };
 
 type Ctx = CanvasRenderingContext2D;
+interface Layer {
+  canvas: HTMLCanvasElement;
+  ctx: Ctx;
+}
 
-function makeCanvas(): { canvas: HTMLCanvasElement; ctx: Ctx } {
+function layer(w = VIEW_W, h = VIEW_H): Layer {
   const canvas = document.createElement('canvas');
-  canvas.width = VIEW_W;
-  canvas.height = VIEW_H;
-  const ctx = canvas.getContext('2d');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (!ctx) throw new Error('Canvas 2D is not available');
   ctx.imageSmoothingEnabled = false;
   return { canvas, ctx };
-}
-
-function hash(n: number): number {
-  const s = Math.sin(n * 127.1) * 43758.5453;
-  return s - Math.floor(s);
 }
 
 function px(ctx: Ctx, color: string, x: number, y: number, w = 1, h = 1): void {
@@ -56,121 +49,104 @@ function px(ctx: Ctx, color: string, x: number, y: number, w = 1, h = 1): void {
   ctx.fillRect(Math.round(x), Math.round(y), w, h);
 }
 
-/** Placeholder shapes for a graft, drawn at the anchor point of its slot. */
-function drawGraft(ctx: Ctx, g: Graft, slot: Slot, ax: number, ay: number, f: number, frame: number, stride: number): void {
-  const c = g.golden ? PAL.gold : (ELEMENT_COLOR[g.element] ?? PAL.white);
-  const dark = PAL.void;
-  switch (`${g.element}:${slot}`) {
-    case 'legs:legs': {
-      const s = Math.round(Math.sin(stride) * 2);
-      px(ctx, c, ax - 3 + s, ay - 1, 2, 7);
-      px(ctx, c, ax + 1 - s, ay - 1, 2, 7);
-      break;
-    }
-    case 'legs:head':
-      px(ctx, c, ax - 3, ay - 5, 1, 6);
-      px(ctx, c, ax + 2, ay - 5, 1, 6);
-      px(ctx, c, ax - 4, ay - 6, 2, 1);
-      px(ctx, c, ax + 2, ay - 6, 2, 1);
-      break;
-    case 'legs:arms':
-      px(ctx, c, f > 0 ? ax - 1 : ax - 5, ay, 6, 2);
-      px(ctx, c, f > 0 ? ax + 4 : ax - 6, ay + 1, 2, 4);
-      break;
-    case 'legs:back':
-      px(ctx, c, f > 0 ? ax - 5 : ax + 1, ay - 3, 5, 1);
-      px(ctx, c, f > 0 ? ax - 5 : ax + 1, ay + 1, 5, 1);
-      px(ctx, c, f > 0 ? ax - 6 : ax + 5, ay - 3, 1, 3);
-      px(ctx, c, f > 0 ? ax - 6 : ax + 5, ay + 1, 1, 3);
-      break;
-    case 'maw:head':
-      px(ctx, dark, ax + f * 1 - (f < 0 ? 5 : 0), ay + 4, 6, 3);
-      for (let i = 0; i < 3; i++) px(ctx, c, ax + f * (1 + i * 2) - (f < 0 ? 1 : 0), ay + 4 + (i % 2), 1, 2);
-      break;
-    case 'maw:arms': {
-      const open = 1 + Math.round(Math.abs(Math.sin(frame / 14)));
-      px(ctx, c, f > 0 ? ax : ax - 7, ay - open, 7, 1);
-      px(ctx, c, f > 0 ? ax : ax - 7, ay + open, 7, 1);
-      px(ctx, PAL.blood, f > 0 ? ax : ax - 3, ay - open + 1, 3, open * 2 - 1);
-      break;
-    }
-    case 'maw:legs':
-      for (let i = -2; i <= 2; i++) px(ctx, c, ax + i * 2, ay - 1, 1, 2 + (Math.abs(i) % 2));
-      break;
-    case 'maw:back':
-      for (let i = -2; i <= 2; i++) px(ctx, c, f > 0 ? ax - 2 : ax + 1, ay + i * 2, 2, 1);
-      break;
-    case 'eyes:head':
-      px(ctx, c, ax + f * 2 - 1, ay + 3, 3, 3);
-      px(ctx, dark, ax + f * 3 - (f < 0 ? 1 : 0), ay + 4);
-      px(ctx, c, ax - f * 2 - 1, ay + 2, 2, 2);
-      break;
-    case 'eyes:arms':
-      px(ctx, PAL.fleshLight, f > 0 ? ax : ax - 5, ay, 5, 1);
-      px(ctx, c, f > 0 ? ax + 4 : ax - 7, ay - 1, 3, 3);
-      px(ctx, dark, f > 0 ? ax + 6 : ax - 7, ay);
-      break;
-    case 'eyes:legs':
-      px(ctx, c, ax - 4, ay - 2, 2, 2);
-      px(ctx, c, ax + 2, ay - 2, 2, 2);
-      px(ctx, dark, ax - 4, ay - 1);
-      px(ctx, dark, ax + 3, ay - 1);
-      break;
-    case 'eyes:back':
-      px(ctx, c, f > 0 ? ax - 1 : ax - 2, ay - 2, 3, 3);
-      px(ctx, dark, f > 0 ? ax - 1 : ax, ay - 1);
-      break;
-    case 'carapace:head':
-      px(ctx, c, ax - 5, ay, 10, 3);
-      px(ctx, c, ax - 3, ay - 2, 6, 2);
-      px(ctx, PAL.void, ax - 5, ay + 3, 10, 1);
-      break;
-    case 'carapace:arms':
-      px(ctx, c, f > 0 ? ax - 1 : ax - 6, ay - 3, 7, 7);
-      px(ctx, PAL.void, f > 0 ? ax + 1 : ax - 4, ay - 1, 3, 3);
-      break;
-    case 'carapace:legs':
-      px(ctx, c, ax - 5, ay - 2, 4, 3);
-      px(ctx, c, ax + 1, ay - 2, 4, 3);
-      break;
-    case 'carapace:back':
-      px(ctx, c, f > 0 ? ax - 2 : ax - 1, ay - 5, 3, 10);
-      px(ctx, PAL.void, f > 0 ? ax - 2 : ax + 1, ay - 2, 1, 4);
-      break;
-    default:
-      px(ctx, c, ax - 1, ay - 1, 3, 3);
+/** What the vat menu asks the renderer to show while a graft is being sewn on. */
+export interface VatAnim {
+  before: Body;
+  after: Body;
+  slot: Slot;
+  graft: Graft;
+  rejected: boolean;
+  t: number;
+}
+export const VAT_ANIM = { attach: 55, reveal: 70, end: 150 };
+
+const SPRITE = 72;
+
+export function poseOf(world: World, fx: Fx): GlobPose {
+  const p = world.player;
+  const walk = p.profile.flags.walk;
+  const a = p.attack;
+  let attack: GlobPose['attack'] = null;
+  if (p.state === 'attack' && a) {
+    const button: Button = p.attackId === p.profile.attacks.attack?.id ? 'attack' : 'special';
+    const f = p.stateFrame;
+    if (f < a.startup) attack = { button, phase: 'startup', k: f / Math.max(1, a.startup) };
+    else if (f < a.startup + a.active) attack = { button, phase: 'active', k: (f - a.startup) / Math.max(1, a.active) };
+    else attack = { button, phase: 'recovery', k: (f - a.startup - a.active) / Math.max(1, a.recovery) };
   }
+  let sx = 1;
+  let sy = 1;
+  if (p.state === 'dodge') {
+    sx = 1.3;
+    sy = 0.72;
+  } else if (attack?.phase === 'startup') {
+    sx = 0.88;
+    sy = 1.1;
+  } else if (!p.grounded) {
+    sy = 1 + Math.min(0.22, Math.abs(p.vy) / 1800);
+    sx = 2 - sy;
+  }
+  return {
+    x: Math.round(p.x + p.w / 2),
+    y: Math.round(walk ? p.y + GLOB_R : p.y + p.h - GLOB_R),
+    facing: p.facing,
+    body: p.body,
+    walk,
+    grounded: p.grounded,
+    frame: world.frame,
+    stride: p.x / 4,
+    roll: fx.rollAngle,
+    sx,
+    sy,
+    hurt: p.state === 'hurt',
+    attack,
+  };
 }
 
 export class Renderer {
-  private readonly scene = makeCanvas();
-  private readonly echo = makeCanvas();
-  readonly view = makeCanvas();
+  private readonly scene = layer();
+  private readonly light = layer();
+  private readonly goldLayer = layer();
+  private readonly echo = layer();
+  private readonly sprite = layer(SPRITE, SPRITE);
+  private readonly organ = layer(SPRITE, SPRITE);
+  readonly view = layer();
+  private backdrop: Backdrop | null = null;
+  private backdropSource = '';
   cameraX = 0;
+  cameraY = 0;
   shakeX = 0;
   shakeY = 0;
   forceFullVision = false;
 
   updateCamera(world: World, snap = false): void {
     const p = world.player;
-    const target = Math.min(Math.max(p.x + p.w / 2 + p.facing * 24 - VIEW_W / 2, 0), world.cfg.room.width - VIEW_W);
-    this.cameraX = snap ? target : this.cameraX + (target - this.cameraX) * 0.12;
+    const room = world.cfg.room;
+    const tx = Math.min(Math.max(p.x + p.w / 2 + p.facing * 18 - VIEW_W / 2, 0), room.width - VIEW_W);
+    const ty = Math.min(Math.max(p.y + p.h / 2 - VIEW_H * 0.62, 0), room.height - VIEW_H - 14);
+    this.cameraX = snap ? tx : this.cameraX + (tx - this.cameraX) * 0.12;
+    this.cameraY = snap ? ty : this.cameraY + (ty - this.cameraY) * 0.1;
   }
 
-  /** Screen-space x offset to apply to world coordinates. */
   get offsetX(): number {
     return -Math.round(this.cameraX) + this.shakeX;
   }
+  get offsetY(): number {
+    return -Math.round(this.cameraY) + this.shakeY;
+  }
 
-  draw(world: World, fx: Fx): void {
+  draw(world: World, fx: Fx, anim: VatAnim | null): void {
     this.shakeX = fx.shake > 0 ? Math.round((Math.random() - 0.5) * fx.shake) : 0;
     this.shakeY = fx.shake > 0 ? Math.round((Math.random() - 0.5) * fx.shake) : 0;
-    const profile = world.player.profile;
-    const full = this.forceFullVision || profile.fullVision;
     const out = this.view.ctx;
-
-    if (full) {
-      this.drawScene(world, fx);
+    if (anim) {
+      this.drawVatAnim(world, anim);
+      out.drawImage(this.scene.canvas, 0, 0);
+      return;
+    }
+    const profile = world.player.profile;
+    if (this.forceFullVision || profile.fullVision) {
+      this.drawLit(world, fx);
       out.drawImage(this.scene.canvas, 0, 0);
       return;
     }
@@ -179,25 +155,24 @@ export class Renderer {
     // Blurred hearing: the echo image wobbles line by line.
     out.fillStyle = '#000';
     out.fillRect(0, 0, VIEW_W, VIEW_H);
-    const band = 6;
+    const band = 4;
     for (let y = 0; y < VIEW_H; y += band) {
-      const dx = Math.round(Math.sin(world.frame / 9 + y * 0.35) * 1.2);
+      const dx = Math.round(Math.sin(world.frame / 9 + y * 0.4) * 1.1);
       out.drawImage(this.echo.canvas, 0, y, VIEW_W, band, dx, y, VIEW_W, band);
     }
-    out.globalAlpha = 0.35;
+    out.globalAlpha = 0.3;
     out.drawImage(this.echo.canvas, 1, 0);
     out.globalAlpha = 1;
-    for (let i = 0; i < 90; i++) {
-      const a = 0.04 + Math.random() * 0.08;
-      px(out, `rgba(${PAL.echo}, ${a})`, Math.random() * VIEW_W, Math.random() * VIEW_H);
+    for (let i = 0; i < 50; i++) {
+      px(out, `rgba(${PAL.echo}, ${0.04 + Math.random() * 0.08})`, Math.random() * VIEW_W, Math.random() * VIEW_H);
     }
-
     if (profile.vision.length === 0) return;
+
     // Partial sight: the real scene shows through the shapes the eyes can see.
-    this.drawScene(world, fx);
+    this.drawLit(world, fx);
     const p = world.player;
     const cx = p.x + p.w / 2 + this.offsetX;
-    const cy = p.y + p.h / 2 + this.shakeY;
+    const cy = p.y + p.h / 2 + this.offsetY;
     out.save();
     out.beginPath();
     for (const v of profile.vision) {
@@ -210,10 +185,10 @@ export class Renderer {
         out.moveTo(cx, cy);
         out.arc(cx, cy, v.range, mid - half, mid + half);
         out.closePath();
-        out.moveTo(cx + 12, cy);
-        out.arc(cx, cy, 12, 0, Math.PI * 2);
+        out.moveTo(cx + 14, cy);
+        out.arc(cx, cy, 14, 0, Math.PI * 2);
       } else if (v.mode === 'band') {
-        out.rect(0, p.y + p.h - v.height + this.shakeY, VIEW_W, v.height + 8);
+        out.rect(0, p.y + p.h - v.height + this.offsetY, VIEW_W, v.height + 10);
       }
     }
     out.clip();
@@ -221,211 +196,258 @@ export class Renderer {
     out.restore();
   }
 
-  private drawScene(world: World, fx: Fx): void {
+  /** The seen world: soft shapes, then light, then the palette with dithering, then gold. */
+  private drawLit(world: World, fx: Fx): void {
     const ctx = this.scene.ctx;
     const room = world.cfg.room;
+    const look = world.cfg.tuning.look;
+    const source = JSON.stringify(room.solids);
+    if (!this.backdrop || source !== this.backdropSource) {
+      this.backdrop = buildBackdrop(room);
+      this.backdropSource = source;
+    }
+    const ox = this.offsetX;
+    const oy = this.offsetY;
+    const p = world.player;
+    const pose = poseOf(world, fx);
+    const blink = p.iframes > 0 && p.state !== 'hurt' && (world.frame >> 1) % 2 === 0;
+    const showLoot = p.profile.flags.seeLoot;
+
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = PAL.wall;
+    ctx.fillStyle = '#050406';
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    ctx.drawImage(this.backdrop.wall, Math.round(-this.cameraX * 0.6) + this.shakeX, Math.round(-this.cameraY * 0.8) + this.shakeY - 20);
+    ctx.fillStyle = 'rgba(5,4,6,0.15)';
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
 
-    // Far wall: slow parallax of pillars and stains.
-    const par = Math.round(this.cameraX * 0.5);
-    for (let i = 0; i < 16; i++) {
-      const x = i * 90 - par;
-      if (x < -60 || x > VIEW_W) continue;
-      px(ctx, PAL.wallDetail, x, 20 + hash(i) * 30, 26, VIEW_H);
-      px(ctx, PAL.void, x + 6, 60 + hash(i + 40) * 60, 14, 40 + hash(i + 80) * 50);
-      px(ctx, PAL.wallDetail, x + 40, 90 + hash(i + 9) * 80, 30 + hash(i + 3) * 20, 3);
-    }
-
-    ctx.translate(this.offsetX, this.shakeY);
-
-    for (const s of room.solids) {
-      px(ctx, PAL.stone, s.x, s.y, s.w, s.h);
-      px(ctx, PAL.stoneEdge, s.x, s.y, s.w, 2);
-      for (let x = s.x + 5; x < s.x + s.w - 3; x += 11) {
-        const k = hash(x + s.y);
-        if (k > 0.55) px(ctx, PAL.fleshDark, x, s.y + 2, 2, 2 + Math.round(k * 5));
-        else if (k < 0.2 && s.h > 12) px(ctx, PAL.wall, x, s.y + 8 + k * 60, 7, 2);
+    ctx.translate(ox, oy);
+    ctx.drawImage(this.backdrop.solids, 0, 0);
+    for (const v of room.vats) drawVat(ctx, v.x, v.y, world.frame);
+    for (const c of world.corpses) {
+      drawCorpse(ctx, c, 'flesh', showLoot, world.frame);
+      if (c.progress > 0) {
+        px(ctx, '#050406', c.x, c.y - 7, c.w, 2);
+        px(ctx, '#86a043', c.x, c.y - 7, Math.round(c.w * c.progress), 2);
       }
     }
-
-    room.vats.forEach((v) => this.drawVat(ctx, v.x, v.y, world.frame));
-    for (const c of world.corpses) this.drawCorpse(ctx, c, world);
-    for (const e of world.enemies) this.drawEnemy(ctx, e, world, false);
-
+    for (const e of world.enemies) {
+      drawEnemy(ctx, e, getEnemyDef(world.cfg, e.type).ai, world.frame, 'flesh');
+      if (e.hp < e.maxHp) {
+        px(ctx, '#050406', e.x, e.y - 12, e.w, 2);
+        px(ctx, '#a84050', e.x, e.y - 12, Math.max(1, Math.round((e.w * e.hp) / e.maxHp)), 2);
+      }
+    }
     for (const pr of world.projectiles) {
-      const color = pr.owner === 'enemy' ? PAL.psychic : '#9ad0d8';
-      px(ctx, color, pr.x, pr.y, pr.w, pr.h);
-      px(ctx, PAL.white, pr.x + 2, pr.y + 2, pr.w - 4, pr.h - 4);
+      const enemy = pr.owner === 'enemy';
+      const cx = pr.x + pr.w / 2;
+      const cy = pr.y + pr.h / 2;
+      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, 7);
+      g.addColorStop(0, '#f0ead2');
+      g.addColorStop(0.35, enemy ? '#a06ad8' : '#d2c7a8');
+      g.addColorStop(1, enemy ? 'rgba(90,58,140,0)' : 'rgba(122,106,104,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(cx - 7, cy - 7, 14, 14);
     }
 
-    this.drawPlayer(ctx, world, fx, false);
+    if (p.state === 'dead') {
+      ctx.fillStyle = '#4f1622';
+      ctx.beginPath();
+      ctx.ellipse(p.x + p.w / 2, p.y + p.h, 12, 3, 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (!blink) {
+      drawGlob(ctx, pose, { pass: 'flesh' });
+    }
+
+    // The active hitbox reads as a pale slash.
+    const a = p.attack;
+    if (p.state === 'attack' && a?.hitbox && p.stateFrame >= a.startup && p.stateFrame < a.startup + a.active) {
+      const box = hitboxRect(p, p.facing, a.hitbox);
+      const k = (p.stateFrame - a.startup) / a.active;
+      ctx.strokeStyle = `rgba(240,234,210,${0.8 * (1 - k)})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      const mid = p.facing > 0 ? 0 : Math.PI;
+      ctx.ellipse(box.x + box.w / 2 - p.facing * box.w * 0.3, box.y + box.h / 2, box.w * 0.75, box.h * 0.6, 0, mid - 1.1, mid + 1.1);
+      ctx.stroke();
+    }
 
     for (const pt of fx.particles) {
       ctx.globalAlpha = Math.min(1, (pt.life / pt.max) * 1.5);
       px(ctx, pt.color, pt.x, pt.y, 2, 2);
     }
     ctx.globalAlpha = 1;
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-  }
 
-  private drawVat(ctx: Ctx, x: number, floor: number, frame: number): void {
-    px(ctx, PAL.stoneEdge, x - 14, floor - 4, 28, 4);
-    px(ctx, PAL.bileDark, x - 10, floor - 30, 20, 26);
-    px(ctx, PAL.bile, x - 10, floor - 22 + Math.round(Math.sin(frame / 20)), 20, 2);
-    for (let i = 0; i < 3; i++) {
-      const by = ((frame * (0.3 + i * 0.13) + i * 9) % 18) | 0;
-      px(ctx, PAL.bile, x - 6 + i * 5, floor - 6 - by);
-    }
-    ctx.strokeStyle = PAL.stoneEdge;
-    ctx.lineWidth = 1;
-    ctx.strokeRect(x - 10.5, floor - 30.5, 21, 27);
-    px(ctx, PAL.stoneEdge, x - 12, floor - 33, 24, 3);
-  }
-
-  private drawCorpse(ctx: Ctx, c: Corpse, world: World): void {
-    const shrink = 1 - c.progress * 0.7;
-    const w = Math.max(3, Math.round(c.w * shrink));
-    const h = Math.max(2, Math.round(c.h * shrink));
-    const x = c.x + (c.w - w) / 2;
-    const y = c.y + c.h - h;
-    px(ctx, PAL.blood, x, y, w, h);
-    px(ctx, PAL.fleshDark, x + 2, y, Math.max(1, w - 4), 1);
-    if (c.golden) px(ctx, PAL.gold, x + w / 2, y + 1, 2, 1);
-    if (c.progress > 0) {
-      px(ctx, PAL.void, c.x, c.y - 5, c.w, 2);
-      px(ctx, PAL.bile, c.x, c.y - 5, Math.round(c.w * c.progress), 2);
-    }
-    if (world.player.profile.flags.seeLoot && c.loot.length > 0 && (world.frame >> 3) % 2 === 0) {
-      px(ctx, c.loot.some((g) => g.golden) ? PAL.gold : PAL.white, c.x + c.w / 2 - 1, c.y - 9, 2, 2);
-    }
-  }
-
-  private drawEnemy(ctx: Ctx, e: Enemy, world: World, outline: boolean): void {
-    const def = getEnemyDef(world.cfg, e.type);
-    const windup = e.state === 'windup';
-    const pulse = windup && (e.stateFrame >> 2) % 2 === 0;
-    if (outline) {
-      ctx.strokeRect(Math.round(e.x) + 0.5, Math.round(e.y) + 0.5, e.w - 1, e.h - 1);
-      if (windup) ctx.strokeRect(Math.round(e.x) - 1.5, Math.round(e.y) - 1.5, e.w + 3, e.h + 3);
-      return;
-    }
-    const hurt = e.state === 'hurt' && e.stateFrame < 5;
-    const body = hurt ? PAL.white : pulse ? PAL.fleshLight : def.ai === 'ranged' ? '#3d3a55' : '#4a2f3c';
-    let { x, y, w, h } = e;
-    if (windup && def.ai === 'melee') {
-      y += 3;
-      h -= 3;
-    }
-    if (e.state === 'strike' && def.ai === 'melee') {
-      x -= 2;
-      w += 4;
-    }
-    px(ctx, body, x, y, w, h);
-    px(ctx, PAL.void, x, y + h - 2, w, 2);
-    if (def.ai === 'melee') {
-      for (let i = 0; i < 4; i++) px(ctx, PAL.bone, x + 2 + i * 4, y - 2, 2, 3);
-      px(ctx, pulse ? PAL.white : PAL.bile, e.facing > 0 ? x + w - 4 : x + 2, y + 4, 2, 2);
-    } else if (def.ai === 'ranged') {
-      const r = windup ? 2 + Math.min(3, e.stateFrame / 8) : 2;
-      ctx.fillStyle = windup ? PAL.psychic : PAL.void;
-      ctx.beginPath();
-      ctx.arc(Math.round(x + w / 2 + e.facing * 2), Math.round(y + 7), r, 0, Math.PI * 2);
-      ctx.fill();
-      px(ctx, PAL.bone, x + 2, y + 2, 2, 1);
-      px(ctx, PAL.bone, x + w - 4, y + 2, 2, 1);
-    } else {
-      px(ctx, PAL.bone, x - 3, y + 3, 4, 2);
-      px(ctx, PAL.bone, x + w - 1, y + 5, 4, 2);
-    }
-    if (e.golden) {
-      ctx.strokeStyle = PAL.gold;
-      ctx.lineWidth = 1;
-      ctx.strokeRect(Math.round(x) + 0.5, Math.round(y) + 0.5, w - 1, h - 1);
-      const k = (world.frame >> 2) + e.id * 7;
-      px(ctx, PAL.gold, x + hash(k) * w, y + hash(k + 1) * h - 3, 1, 2);
-    }
-    if (e.hp < e.maxHp) {
-      px(ctx, PAL.void, e.x, e.y - 6, e.w, 2);
-      px(ctx, e.golden ? PAL.gold : PAL.flesh, e.x, e.y - 6, Math.max(1, Math.round((e.w * e.hp) / e.maxHp)), 2);
-    }
-  }
-
-  private drawPlayer(ctx: Ctx, world: World, fx: Fx, outline: boolean): void {
-    const p = world.player;
-    const r = 7;
-    const cx = Math.round(p.x + p.w / 2);
-    const cy = Math.round(p.y + r);
-    const f = p.facing;
-    const a = p.attack;
-
-    if (outline) {
-      ctx.beginPath();
-      ctx.arc(cx, cy + (p.h - 14) / 2, r + (p.h - 14) / 2, 0, Math.PI * 2);
-      ctx.stroke();
-      return;
-    }
-    if (p.state === 'dead') {
-      px(ctx, PAL.fleshDark, cx - 9, p.y + p.h - 3, 18, 3);
-      return;
-    }
-    if (p.iframes > 0 && p.state !== 'hurt' && (world.frame >> 1) % 2 === 0) ctx.globalAlpha = 0.45;
-
-    let sx = 1;
-    let sy = 1;
-    if (p.state === 'dodge') {
-      sx = 1.25;
-      sy = 0.75;
-    } else if (p.state === 'attack' && a && p.stateFrame < a.startup) {
-      sx = 0.85;
-      sy = 1.1;
-    } else if (!p.grounded) {
-      sy = 1 + Math.min(0.2, Math.abs(p.vy) / 2000);
-      sx = 2 - sy;
+    // Fog crawling on the floor.
+    const floor = room.solids[0]?.y ?? room.height;
+    for (let x = -ox - 8; x < -ox + VIEW_W + 8; x += 6) {
+      const k = 0.5 + 0.5 * Math.sin(x * 0.045 + world.frame / 70) * Math.sin(x * 0.013 - world.frame / 110);
+      const h = 10 + k * 22;
+      const g = ctx.createLinearGradient(0, floor - h, 0, floor + 2);
+      g.addColorStop(0, 'rgba(60,84,48,0)');
+      g.addColorStop(1, `rgba(60,84,48,${look.fog * (0.4 + k)})`);
+      ctx.fillStyle = g;
+      ctx.fillRect(x, floor - h, 6, h + 2);
     }
 
-    const stride = (p.x / 5) * (p.grounded ? 1 : 0);
-    const anchors: Record<Slot, [number, number]> = {
-      head: [cx, cy - r],
-      arms: [cx + f * (r - 1), cy + 1],
-      legs: [cx, cy + r],
-      back: [cx - f * (r - 1), cy - 1],
+    // Light: darkness everywhere, pierced by the glob, the vats and what burns.
+    const lc = this.light.ctx;
+    lc.setTransform(1, 0, 0, 1, 0, 0);
+    lc.globalCompositeOperation = 'source-over';
+    lc.clearRect(0, 0, VIEW_W, VIEW_H);
+    lc.fillStyle = `rgba(5,4,6,${look.darkness})`;
+    lc.fillRect(0, 0, VIEW_W, VIEW_H);
+    lc.globalCompositeOperation = 'destination-out';
+    const hole = (x: number, y: number, r: number, strength: number): void => {
+      const g = lc.createRadialGradient(x + ox, y + oy, r * 0.15, x + ox, y + oy, r);
+      g.addColorStop(0, `rgba(0,0,0,${strength})`);
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      lc.fillStyle = g;
+      lc.fillRect(x + ox - r, y + oy - r, r * 2, r * 2);
     };
-    // Back and legs go behind the body, head and arms in front.
-    for (const slot of ['back', 'legs'] as const) {
-      const g = p.body[slot];
-      if (g) drawGraft(ctx, g, slot, anchors[slot][0], anchors[slot][1], f, world.frame, stride);
+    hole(p.x + p.w / 2, p.y + p.h / 2, look.lightRadius, 1);
+    for (const v of room.vats) hole(v.x, v.y - 22, 62 + Math.sin(world.frame / 30) * 4, 0.85);
+    for (const pr of world.projectiles) hole(pr.x, pr.y, 30, 0.8);
+    for (const e of world.enemies) if (e.golden) hole(e.x + e.w / 2, e.y, 34, 0.5);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(this.light.canvas, 0, 0);
+
+    const vg = ctx.createRadialGradient(VIEW_W / 2, VIEW_H / 2, VIEW_H * 0.45, VIEW_W / 2, VIEW_H / 2, VIEW_W * 0.62);
+    vg.addColorStop(0, 'rgba(0,0,0,0)');
+    vg.addColorStop(1, `rgba(0,0,0,${look.vignette})`);
+    ctx.fillStyle = vg;
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+
+    quantize(ctx, VIEW_W, VIEW_H, look.dither);
+
+    // Gold is not in the palette: it is laid over the finished image, and it never dims.
+    const gc = this.goldLayer.ctx;
+    gc.setTransform(1, 0, 0, 1, 0, 0);
+    gc.clearRect(0, 0, VIEW_W, VIEW_H);
+    gc.translate(ox, oy);
+    for (const c of world.corpses) drawCorpse(gc, c, 'gold', showLoot, world.frame);
+    for (const e of world.enemies) drawEnemy(gc, e, getEnemyDef(world.cfg, e.type).ai, world.frame, 'gold');
+    if (p.state !== 'dead' && !blink) drawGlob(gc, pose, { pass: 'gold' });
+    this.hardenAlpha(gc, VIEW_W, VIEW_H);
+    ctx.drawImage(this.goldLayer.canvas, 0, 0);
+  }
+
+  /** Removes anti-aliasing from a layer so that it stays pixel-sharp. */
+  private hardenAlpha(ctx: Ctx, w: number, h: number): void {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const image = ctx.getImageData(0, 0, w, h);
+    const d = image.data;
+    for (let i = 3; i < d.length; i += 4) d[i] = d[i]! < 110 ? 0 : 255;
+    ctx.putImageData(image, 0, 0);
+  }
+
+  /** Close-up inside the vat while a graft is sewn on. */
+  private drawVatAnim(world: World, anim: VatAnim): void {
+    const ctx = this.scene.ctx;
+    const t = anim.t;
+    const frame = world.frame + t;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    const liquid = ctx.createLinearGradient(0, 0, 0, VIEW_H);
+    liquid.addColorStop(0, '#4f6b2a');
+    liquid.addColorStop(0.3, '#2c3d1a');
+    liquid.addColorStop(1, '#0d0a10');
+    ctx.fillStyle = liquid;
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+    // Murk, bubbles, and the glass walls of the vat.
+    for (let i = 0; i < 26; i++) {
+      const x = (i * 53.7) % VIEW_W;
+      const y = VIEW_H - ((t * (0.5 + (i % 5) * 0.22) + i * 37) % (VIEW_H + 20));
+      ctx.fillStyle = i % 3 ? 'rgba(134,160,67,0.5)' : 'rgba(240,234,210,0.35)';
+      ctx.fillRect(Math.round(x + Math.sin(t / 12 + i) * 3), Math.round(y), 1 + (i % 3 === 0 ? 1 : 0), 1 + (i % 4 === 0 ? 1 : 0));
+    }
+    for (const x of [0, VIEW_W - 46]) {
+      const g = ctx.createLinearGradient(x, 0, x + 46, 0);
+      g.addColorStop(x === 0 ? 0 : 1, '#050406');
+      g.addColorStop(x === 0 ? 0.7 : 0.3, '#211a24');
+      g.addColorStop(x === 0 ? 1 : 0, 'rgba(33,26,36,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(x, 0, 46, VIEW_H);
+    }
+    ctx.fillStyle = 'rgba(240,234,210,0.12)';
+    ctx.fillRect(52, 0, 3, VIEW_H);
+    const vg = ctx.createRadialGradient(VIEW_W / 2, 90, 30, VIEW_W / 2, 90, 190);
+    vg.addColorStop(0, 'rgba(134,160,67,0.18)');
+    vg.addColorStop(0.5, 'rgba(0,0,0,0)');
+    vg.addColorStop(1, 'rgba(0,0,0,0.7)');
+    ctx.fillStyle = vg;
+    ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+
+    const attached = t >= VAT_ANIM.attach;
+    const zoom = 3;
+    const bob = Math.sin(t / 22) * 2;
+    const shake = attached && t < VAT_ANIM.attach + 10 ? Math.round((Math.random() - 0.5) * 6) : 0;
+    const left = Math.round(VIEW_W / 2 - (SPRITE * zoom) / 2) + shake;
+    const top = Math.round(84 - (SPRITE * zoom) / 2 + bob);
+    const body = attached ? anim.after : anim.before;
+    const pose: GlobPose = {
+      x: SPRITE / 2,
+      y: SPRITE / 2,
+      facing: 1,
+      body,
+      walk: body.legs?.element === 'legs',
+      grounded: false,
+      frame,
+      stride: 0,
+      roll: t / 60,
+      sx: attached && t < VAT_ANIM.attach + 8 ? 1.15 : 1,
+      sy: attached && t < VAT_ANIM.attach + 8 ? 0.88 : 1,
+      hurt: attached && t < VAT_ANIM.attach + 4,
+      attack: null,
+    };
+
+    // The organ: lowered on a cord, then sewn on, or cast off when rejected.
+    const incoming: Graft = attached ? anim.graft : { element: anim.graft.element, golden: anim.graft.golden };
+    const showOrgan = !attached || anim.rejected;
+    let dropY = 0;
+    if (!attached) {
+      const k = t / VAT_ANIM.attach;
+      dropY = -(1 - k * k * (3 - 2 * k)) * 150;
+    } else if (anim.rejected) {
+      const k = Math.max(0, t - VAT_ANIM.reveal);
+      dropY = k * k * 0.06;
+    }
+    const oc = this.organ.ctx;
+    oc.setTransform(1, 0, 0, 1, 0, 0);
+    oc.clearRect(0, 0, SPRITE, SPRITE);
+    if (showOrgan) {
+      const organPose = { ...pose, body: { ...pose.body, [anim.slot]: incoming } };
+      drawGlob(oc, organPose, { pass: 'flesh', only: anim.slot });
+      quantize(oc, SPRITE, SPRITE, 20);
+      if (incoming.golden) drawGlob(oc, organPose, { pass: 'gold', only: anim.slot });
+      this.hardenAlpha(oc, SPRITE, SPRITE);
     }
 
-    ctx.fillStyle = p.state === 'hurt' ? PAL.white : PAL.flesh;
-    ctx.beginPath();
-    ctx.ellipse(cx, cy, r * sx, r * sy, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = PAL.fleshDark;
-    ctx.lineWidth = 1;
-    ctx.stroke();
-    px(ctx, PAL.fleshLight, cx - 3, cy - 4, 2, 2);
-    if (!p.profile.flags.walk) {
-      px(ctx, PAL.fleshDark, cx + Math.cos(fx.rollAngle) * 4 - 1, cy + Math.sin(fx.rollAngle) * 4 - 1, 2, 2);
-    }
+    const sc = this.sprite.ctx;
+    sc.setTransform(1, 0, 0, 1, 0, 0);
+    sc.clearRect(0, 0, SPRITE, SPRITE);
+    drawGlob(sc, pose, { pass: 'flesh' });
+    quantize(sc, SPRITE, SPRITE, 20);
+    drawGlob(sc, pose, { pass: 'gold' });
+    this.hardenAlpha(sc, SPRITE, SPRITE);
 
-    for (const slot of ['head', 'arms'] as const) {
-      const g = p.body[slot];
-      if (g) drawGraft(ctx, g, slot, anchors[slot][0], anchors[slot][1], f, world.frame, stride);
+    quantize(ctx, VIEW_W, VIEW_H, world.cfg.tuning.look.dither);
+    ctx.imageSmoothingEnabled = false;
+    if (!attached) {
+      ctx.fillStyle = '#16111a';
+      ctx.fillRect(VIEW_W / 2 - 1, 0, 3, Math.max(0, top + dropY + SPRITE * zoom * 0.35));
     }
-    ctx.globalAlpha = 1;
+    ctx.drawImage(this.sprite.canvas, left, top, SPRITE * zoom, SPRITE * zoom);
+    if (showOrgan) ctx.drawImage(this.organ.canvas, left, Math.round(top + dropY), SPRITE * zoom, SPRITE * zoom);
 
-    // The active hitbox reads as a pale slash.
-    if (p.state === 'attack' && a?.hitbox && p.stateFrame >= a.startup && p.stateFrame < a.startup + a.active) {
-      const box = hitboxRect(p, f, a.hitbox);
-      const k = (p.stateFrame - a.startup) / a.active;
-      ctx.globalAlpha = 0.55 * (1 - k);
-      ctx.fillStyle = PAL.white;
-      ctx.beginPath();
-      ctx.ellipse(box.x + box.w / 2, box.y + box.h / 2, box.w / 2, box.h / 2, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.globalAlpha = 1;
+    // The moment of the suture.
+    const since = t - VAT_ANIM.attach;
+    if (since >= 0 && since < 14) {
+      ctx.strokeStyle = anim.rejected ? '#5e4428' : anim.graft.golden ? '#f2d568' : '#f0ead2';
+      ctx.lineWidth = 3;
+      for (const r of [since * 7, since * 4]) {
+        ctx.beginPath();
+        ctx.arc(VIEW_W / 2, 84, r, 0, Math.PI * 2);
+        ctx.stroke();
+      }
     }
   }
 
@@ -434,7 +456,7 @@ export class Renderer {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = '#000';
     ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-    ctx.translate(this.offsetX, this.shakeY);
+    ctx.translate(this.offsetX, this.offsetY);
     ctx.lineWidth = 1;
 
     for (const pulse of fx.pulses) {
@@ -443,7 +465,6 @@ export class Renderer {
       ctx.arc(pulse.x, pulse.y, pulse.r, 0, Math.PI * 2);
       ctx.stroke();
     }
-
     for (const chunk of fx.chunks) {
       const a = fx.reveal.get(chunk.key);
       if (!a) continue;
@@ -455,41 +476,50 @@ export class Renderer {
       }
       ctx.stroke();
     }
-
     world.cfg.room.vats.forEach((v, i) => {
       const a = fx.reveal.get(`v${i}`);
       if (!a) return;
       ctx.strokeStyle = `rgba(${PAL.echo}, ${a})`;
-      ctx.strokeRect(v.x - 10.5, v.y - 30.5, 21, 30);
-      ctx.strokeRect(v.x - 12.5, v.y - 33.5, 25, 3);
+      ctx.strokeRect(v.x - 13.5, v.y - 40.5, 27, 40);
+      ctx.strokeRect(v.x - 16.5, v.y - 48.5, 33, 8);
     });
-
     for (const c of world.corpses) {
       const a = fx.reveal.get(`e${c.id}`);
       if (!a) continue;
       ctx.strokeStyle = `rgba(${PAL.echo}, ${a * 0.7})`;
       ctx.setLineDash([2, 2]);
-      ctx.strokeRect(Math.round(c.x) + 0.5, Math.round(c.y) + 0.5, c.w - 1, c.h - 1);
+      ctx.beginPath();
+      ctx.ellipse(c.x + c.w / 2, c.y + c.h, c.w / 2 + 2, c.h, 0, Math.PI, 0);
+      ctx.stroke();
       ctx.setLineDash([]);
-      if (c.progress > 0) px(ctx, `rgba(${PAL.echo}, 0.8)`, c.x, c.y - 5, Math.round(c.w * c.progress), 1);
+      if (c.progress > 0) px(ctx, `rgba(${PAL.echo}, 0.8)`, c.x, c.y - 6, Math.round(c.w * c.progress), 1);
     }
-
     for (const e of world.enemies) {
       const a = fx.reveal.get(`e${e.id}`);
       if (!a) continue;
-      ctx.strokeStyle = e.golden ? `rgba(226, 179, 60, ${a})` : `rgba(${PAL.echo}, ${a})`;
-      this.drawEnemy(ctx, e, world, true);
+      ctx.strokeStyle = e.golden ? `rgba(242, 213, 104, ${a})` : `rgba(${PAL.echo}, ${a})`;
+      ctx.strokeRect(Math.round(e.x) + 0.5, Math.round(e.y) + 0.5, e.w - 1, e.h - 1);
+      if (e.state === 'windup') ctx.strokeRect(Math.round(e.x) - 1.5, Math.round(e.y) - 1.5, e.w + 3, e.h + 3);
     }
-
     // Psychic things are felt, not seen: always present in the dark.
     for (const pr of world.projectiles) {
       px(ctx, pr.owner === 'enemy' ? PAL.psychic : `rgb(${PAL.echo})`, pr.x + 1, pr.y + 1, pr.w - 2, pr.h - 2);
     }
-
     // The glob always feels its own body.
     const p = world.player;
+    const pose = poseOf(world, fx);
     ctx.strokeStyle = p.state === 'hurt' ? '#fff' : `rgba(${PAL.echo}, 0.75)`;
-    this.drawPlayer(ctx, world, fx, true);
+    ctx.beginPath();
+    ctx.ellipse(pose.x, pose.y, GLOB_R * pose.sx, GLOB_R * pose.sy, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    if (pose.walk) {
+      ctx.beginPath();
+      for (const i of [-3, 3]) {
+        ctx.moveTo(pose.x + i, pose.y + GLOB_R);
+        ctx.lineTo(pose.x + i + Math.sin(pose.stride + i) * 3, p.y + p.h);
+      }
+      ctx.stroke();
+    }
     const a = p.attack;
     if (p.state === 'attack' && a?.hitbox && p.stateFrame >= a.startup && p.stateFrame < a.startup + a.active) {
       const box = hitboxRect(p, p.facing, a.hitbox);
@@ -500,8 +530,3 @@ export class Renderer {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
   }
 }
-
-export function worldToScreen(r: Rect, renderer: Renderer): Rect {
-  return { x: r.x + renderer.offsetX, y: r.y + renderer.shakeY, w: r.w, h: r.h };
-}
-

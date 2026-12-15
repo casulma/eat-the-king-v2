@@ -33,7 +33,8 @@ npm run check      # lint + typecheck + tests + build : doit être vert avant de
 ```
 src/data/   JSON : tuning, attacks, enemies, grafts, room. Tout réglage vit ici.
 src/sim/    Simulation pure et déterministe. AUCUN accès DOM, canvas, horloge ou Math.random.
-src/game/   Navigateur : boucle à pas fixe, entrées, rendu, HUD, menu de cuve, debug.
+src/game/   Navigateur : boucle à pas fixe, entrées, rendu pixelisé (palette, sprites, décor),
+            HUD, menu de cuve, debug.
 tests/      Tests Vitest de src/sim.
 docs/       DESIGN.md (référence), IDEAS.md (idées hors périmètre), ART_PIPELINE.md.
 ```

@@ -26,5 +26,6 @@
   "vat": { "interactRange": 26, "randomRewardIchor": 15, "randomRewardHeal": 20, "replacedGraftReturns": false },
   "golden": { "enemyHpMult": 1.6, "enemyDamageMult": 1.3, "enemySpeedMult": 1.15 },
   "room": { "carcassFallSeconds": 2.5, "respawnSeconds": 6, "restartSeconds": 2.5 },
+  "look": { "darkness": 0.5, "lightRadius": 140, "dither": 28, "fog": 0.22, "vignette": 0.45 },
   "echo": { "periodSeconds": 1.3, "speed": 260, "maxRadius": 300, "fadeSeconds": 1.6, "eventRadius": 110 }
 }

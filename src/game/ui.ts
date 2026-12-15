@@ -7,14 +7,16 @@ import { nearbyVat } from '../sim/vat';
 import type { Fx } from './fx';
 import { graftName } from './menu';
 import type { VatMenu } from './menu';
-import { PAL, VIEW_H, VIEW_W } from './render';
+import { PAL, UI_H, UI_K, UI_W, VAT_ANIM } from './render';
 import type { Renderer } from './render';
 
-const FONT = 'ui-monospace, "DejaVu Sans Mono", Menlo, Consolas, monospace';
+const MONO = 'ui-monospace, "DejaVu Sans Mono", Menlo, Consolas, monospace';
+const SERIF = '"Palatino Linotype", Palatino, "Book Antiqua", Georgia, "DejaVu Serif", serif';
 
 /** Draws crisp text and boxes over the low-resolution game, in game-pixel coordinates. */
 export class Ui {
   private s = 1;
+  private font = SERIF;
   constructor(private readonly ctx: CanvasRenderingContext2D) {}
 
   begin(scale: number): void {
@@ -23,7 +25,7 @@ export class Ui {
 
   text(str: string, x: number, y: number, color: string = PAL.white, size = 7, align: CanvasTextAlign = 'left'): void {
     const ctx = this.ctx;
-    ctx.font = `${Math.round(size * this.s)}px ${FONT}`;
+    ctx.font = `${Math.round(size * this.s)}px ${this.font}`;
     ctx.textAlign = align;
     ctx.textBaseline = 'top';
     ctx.fillStyle = 'rgba(0,0,0,0.8)';
@@ -34,7 +36,7 @@ export class Ui {
 
   wrap(str: string, x: number, y: number, maxWidth: number, color: string, size = 7): number {
     const ctx = this.ctx;
-    ctx.font = `${Math.round(size * this.s)}px ${FONT}`;
+    ctx.font = `${Math.round(size * this.s)}px ${this.font}`;
     let line = '';
     let cy = y;
     for (const word of str.split(' ')) {
@@ -89,29 +91,41 @@ export class Ui {
       'L Esquive',
       p.profile.stats.jumpPower > 0 ? 'Espace Saut' : '',
     ].filter(Boolean);
-    this.text(hints.join('   '), 8, VIEW_H - 12, '#8a8090', 6);
-    this.text('F1 debug   F2 réglages', VIEW_W - 8, VIEW_H - 12, '#4a4450', 6, 'right');
+    this.text(hints.join('   '), 8, UI_H - 12, '#8a8090', 6);
+    this.text('F1 debug   F2 réglages', UI_W - 8, UI_H - 12, '#4a4450', 6, 'right');
 
     fx.toasts.forEach((t, i) => {
-      this.text(t.text, VIEW_W / 2, 30 + i * 11, t.gold ? PAL.gold : PAL.white, 8, 'center');
+      this.text(t.text, UI_W / 2, 30 + i * 11, t.gold ? PAL.gold : PAL.white, 8, 'center');
     });
     for (const t of fx.texts) {
-      this.text(t.text, t.x + renderer.offsetX, t.y, t.color, 6, 'center');
+      this.text(t.text, (t.x + renderer.offsetX) * UI_K, (t.y + renderer.offsetY) * UI_K, t.color, 7, 'center');
     }
 
     if (world.mode === 'play') {
       const vat = world.cfg.room.vats[nearbyVat(world)];
-      if (vat) this.text('E  Cuve', vat.x + renderer.offsetX, vat.y - 46, PAL.bile, 7, 'center');
+      if (vat) this.text('E  Cuve', (vat.x + renderer.offsetX) * UI_K, (vat.y - 64 + renderer.offsetY) * UI_K, PAL.bile, 8, 'center');
     }
     if (world.mode === 'dead') {
-      this.box({ x: 0, y: 0, w: VIEW_W, h: VIEW_H }, 'rgba(0,0,0,0.55)', null);
-      this.text('Vous retournez à la boue.', VIEW_W / 2, VIEW_H / 2 - 8, PAL.flesh, 12, 'center');
+      this.box({ x: 0, y: 0, w: UI_W, h: UI_H }, 'rgba(0,0,0,0.55)', null);
+      this.text('Vous retournez à la boue.', UI_W / 2, UI_H / 2 - 8, PAL.flesh, 12, 'center');
     }
   }
 
   vatMenu(world: World, menu: VatMenu): void {
+    if (menu.stage === 'anim' && menu.anim) {
+      this.box({ x: 0, y: UI_H - 66, w: UI_W, h: 66 }, 'rgba(5,4,6,0.78)', null);
+      if (menu.anim.t >= VAT_ANIM.reveal) {
+        const color = menu.anim.rejected ? '#a84050' : menu.anim.graft.golden ? PAL.gold : PAL.white;
+        this.text(menu.message, UI_W / 2, UI_H - 58, color, 10, 'center');
+        if (menu.detail) this.text(menu.detail, UI_W / 2, UI_H - 42, PAL.bone, 8, 'center');
+        this.text('Entrée pour continuer', UI_W / 2, UI_H - 16, '#6d6474', 6, 'center');
+      } else {
+        this.text('La cuve travaille…', UI_W / 2, UI_H - 30, PAL.bile, 8, 'center');
+      }
+      return;
+    }
     const panel = { x: 70, y: 34, w: 340, h: 202 };
-    this.box({ x: 0, y: 0, w: VIEW_W, h: VIEW_H }, 'rgba(0,0,0,0.6)', null);
+    this.box({ x: 0, y: 0, w: UI_W, h: UI_H }, 'rgba(0,0,0,0.6)', null);
     this.box(panel, 'rgba(10,12,8,0.96)', PAL.bile);
     this.text(menu.title(world), panel.x + 12, panel.y + 10, PAL.bile, 10);
     if (menu.message) this.text(menu.message, panel.x + 12, panel.y + 26, PAL.bone, 7);
@@ -133,8 +147,11 @@ export class Ui {
 
   /** Debug overlay: hitboxes, character state, frame rate. */
   debug(world: World, renderer: Renderer, fps: number, stepsPerSecond: number): void {
+    this.font = MONO;
     const ox = renderer.offsetX;
-    const rect = (r: Rect, color: string): void => this.box({ x: r.x + ox, y: r.y, w: r.w, h: r.h }, null, color);
+    const oy = renderer.offsetY;
+    const rect = (r: Rect, color: string): void =>
+      this.box({ x: (r.x + ox) * UI_K, y: (r.y + oy) * UI_K, w: r.w * UI_K, h: r.h * UI_K }, null, color);
     for (const s of world.cfg.room.solids) rect(s, 'rgba(120,120,140,0.5)');
     const p = world.player;
     rect(p, p.iframes > 0 || (p.state === 'dodge' && p.stateFrame < world.cfg.tuning.dodge.iframes) ? '#4fd0ff' : '#5dff7a');
@@ -149,7 +166,7 @@ export class Ui {
       if (ea?.hitbox && (e.state === 'strike' || e.state === 'windup')) {
         rect(hitboxRect(e, e.facing, ea.hitbox), e.state === 'strike' ? '#ff3030' : 'rgba(255,220,80,0.6)');
       }
-      this.text(`${e.state} ${e.hp}`, e.x + ox + e.w / 2, e.y - 14, '#ff9a3c', 5, 'center');
+      this.text(`${e.state} ${e.hp}`, (e.x + ox + e.w / 2) * UI_K, (e.y - 20 + oy) * UI_K, '#ff9a3c', 5, 'center');
     }
     for (const c of world.corpses) rect(c, '#b06cff');
     for (const pr of world.projectiles) rect(pr, '#ff40ff');
@@ -166,7 +183,8 @@ export class Ui {
       `tampons saut ${b.jump} att ${b.attack} spé ${b.special} esq ${b.dodge}   invuln ${p.iframes}   hitstop ${world.hitstop}`,
       `ennemis ${world.enemies.length}   cadavres ${world.corpses.length}   projectiles ${world.projectiles.length}`,
     ];
-    this.box({ x: VIEW_W - 232, y: 4, w: 228, h: lines.length * 8 + 4 }, 'rgba(0,0,0,0.7)', null);
-    lines.forEach((line, i) => this.text(line, VIEW_W - 229, 6 + i * 8, '#9dff9d', 5.5));
+    this.box({ x: UI_W - 232, y: 4, w: 228, h: lines.length * 8 + 4 }, 'rgba(0,0,0,0.7)', null);
+    lines.forEach((line, i) => this.text(line, UI_W - 229, 6 + i * 8, '#9dff9d', 5.5));
+    this.font = SERIF;
   }
 }

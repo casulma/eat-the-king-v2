@@ -1,8 +1,11 @@
 import { describeCell } from '../sim/grafts';
 import { SLOTS } from '../sim/types';
-import type { Graft, World } from '../sim/types';
+import type { Body, Graft, World } from '../sim/types';
 import { applyGraft, applyRandomGraft, closeVat } from '../sim/vat';
+import type { GraftResult } from '../sim/vat';
 import type { MenuInput } from './input';
+import { VAT_ANIM } from './render';
+import type { VatAnim } from './render';
 
 export interface MenuRow {
   label: string;
@@ -18,20 +21,45 @@ export function graftName(world: World, g: Graft): string {
 
 /** The vat menu: pick an element then a slot, or surrender to chance. */
 export class VatMenu {
-  stage: 'root' | 'slot' = 'root';
+  stage: 'root' | 'slot' | 'anim' = 'root';
   cursor = 0;
   chosen = 0;
   message = '';
+  detail = '';
+  anim: VatAnim | null = null;
 
   open(): void {
     this.stage = 'root';
     this.cursor = 0;
     this.message = '';
+    this.detail = '';
+    this.anim = null;
+  }
+
+  /** Starts the grafting animation and prepares the verdict shown once the organ is sewn on. */
+  private play(world: World, before: Body, result: GraftResult, random: boolean): void {
+    const table = world.cfg.grafts;
+    const outcome = table.outcomes[result.graft.outcome ?? 'normal'];
+    const mutation = result.graft.mutation ? table.mutations[result.graft.mutation] : undefined;
+    const cell = describeCell(world.cfg, { element: result.graft.element, golden: result.graft.golden }, result.slot);
+    const where = table.slots[result.slot].toLowerCase();
+    this.message = `${random ? 'Le hasard a choisi : ' : ''}${cell.name} (${where}) — greffe ${outcome?.name ?? 'saine'}.`;
+    this.detail = [outcome?.desc ?? '', mutation ? `${mutation.name} : ${mutation.desc}` : ''].filter(Boolean).join(' ');
+    this.anim = {
+      before,
+      after: structuredClone(world.player.body),
+      slot: result.slot,
+      graft: result.graft,
+      rejected: result.rejected,
+      t: 0,
+    };
+    this.stage = 'anim';
   }
 
   rows(world: World): MenuRow[] {
     const p = world.player;
     const v = world.cfg.tuning.vat;
+    if (this.stage === 'anim') return [];
     if (this.stage === 'root') {
       const empty = p.inventory.length === 0;
       return [
@@ -45,7 +73,7 @@ export class VatMenu {
         },
         ...p.inventory.map((g) => ({
           label: `Greffer : ${graftName(world, g)}`,
-          detail: 'Choisir un emplacement. Le même élément agit différemment selon l\'endroit.',
+          detail: 'Choisir un emplacement. Le même élément agit différemment selon l\'endroit, et la greffe peut mal prendre.',
           gold: g.golden,
           disabled: false,
         })),
@@ -74,6 +102,17 @@ export class VatMenu {
   }
 
   update(world: World, m: MenuInput): void {
+    if (this.stage === 'anim' && this.anim) {
+      this.anim.t++;
+      const skip = m.confirm || m.back;
+      if (skip && this.anim.t < VAT_ANIM.reveal) this.anim.t = VAT_ANIM.reveal;
+      else if (skip || this.anim.t >= VAT_ANIM.end) {
+        this.anim = null;
+        this.stage = 'root';
+        this.cursor = 0;
+      }
+      return;
+    }
     const rows = this.rows(world);
     if (m.up) this.cursor = (this.cursor + rows.length - 1) % rows.length;
     if (m.down) this.cursor = (this.cursor + 1) % rows.length;
@@ -90,20 +129,16 @@ export class VatMenu {
       const slot = SLOTS[this.cursor];
       const graft = world.player.inventory[this.chosen];
       if (slot && graft) {
-        const cell = describeCell(world.cfg, graft, slot);
-        applyGraft(world, this.chosen, slot);
-        this.message = `Greffé : ${cell.name}.`;
+        const before = structuredClone(world.player.body);
+        const result = applyGraft(world, this.chosen, slot);
+        if (result) this.play(world, before, result, false);
       }
-      this.stage = 'root';
-      this.cursor = 0;
       return;
     }
     if (this.cursor === 0) {
+      const before = structuredClone(world.player.body);
       const result = applyRandomGraft(world);
-      if (result) {
-        const cell = describeCell(world.cfg, result.graft, result.slot);
-        this.message = `Le hasard a choisi : ${cell.name} (${world.cfg.grafts.slots[result.slot].toLowerCase()}).`;
-      }
+      if (result) this.play(world, before, result, true);
     } else if (this.cursor === rows.length - 1) {
       closeVat(world);
     } else {

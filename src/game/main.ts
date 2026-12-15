@@ -6,7 +6,7 @@ import { createDebugPanel, loadConfig } from './debug';
 import { Fx } from './fx';
 import { Input } from './input';
 import { VatMenu } from './menu';
-import { Renderer, VIEW_H, VIEW_W } from './render';
+import { Renderer, UI_W, VIEW_H, VIEW_W } from './render';
 import { Ui } from './ui';
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;
@@ -114,15 +114,16 @@ function frame(now: number): void {
   }
 
   renderer.updateCamera(world);
-  renderer.draw(world, fx);
-  const scale = canvas.width / VIEW_W;
+  renderer.draw(world, fx, world.mode === 'vat' ? menu.anim : null);
+  const scale = canvas.width / UI_W;
   ctx!.imageSmoothingEnabled = false;
   ctx!.drawImage(renderer.view.canvas, 0, 0, canvas.width, canvas.height);
   ui.begin(scale);
-  ui.hud(world, fx, renderer);
+  const grafting = world.mode === 'vat' && menu.anim !== null;
+  if (!grafting) ui.hud(world, fx, renderer);
   if (world.mode === 'vat') ui.vatMenu(world, menu);
   if (showDebug) ui.debug(world, renderer, fps, stepsPerSecond);
-  if (paused) ui.text('PAUSE (P)   O : image suivante', VIEW_W / 2, 4, '#9dff9d', 6, 'center');
+  if (paused) ui.text('PAUSE (P)   O : image suivante', UI_W / 2, 4, '#9dff9d', 6, 'center');
   requestAnimationFrame(frame);
 }
 

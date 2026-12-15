@@ -1,7 +1,13 @@
 # Pipeline d'images (proposition)
 
-Rien de ceci n'est implémenté. La livraison 1 dessine des rectangles et des cercles
-(`src/game/render.ts`). Ce document propose comment passer au pixel art, et dit ce que ça coûte.
+État : depuis la livraison 1.1, le jeu a un rendu pixelisé écrit en code (palette de 25 couleurs,
+tramage, sprites procéduraux avec ancres par emplacement, calque or). Voir `docs/DESIGN.md` § 6.
+C'est la troisième voie décrite plus bas, poussée assez loin pour juger l'ambiance. Ce document
+décrit comment passer à du vrai pixel art dessiné, et ce que ça coûte.
+
+Ce que le rendu actuel ne fait pas : des images posées à la main. Les formes sont tracées par le
+code puis réduites à la palette ; le résultat est cohérent et sale, mais moins lisible et moins
+composé qu'un sprite dessiné pixel par pixel, et les animations sont des déformations simples.
 
 ## Cible
 
