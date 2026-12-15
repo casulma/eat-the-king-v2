@@ -15,6 +15,7 @@ const CHITIN: Shades = { d: '#2e2530', m: '#574a52', l: '#a39684' };
 const GUM: Shades = { d: '#2a0d14', m: '#4f1622', l: '#f0ead2' };
 const ROT: Shades = { d: '#16200f', m: '#3a2a1a', l: '#5e4428' };
 const GOLDS: Shades = { d: GOLD.dark, m: GOLD.mid, l: GOLD.light };
+const GLAND: Shades = { d: '#2c3d1a', m: '#4f6b2a', l: '#86a043' };
 const INK = '#050406';
 
 /** Visual radius of the glob's body. */
@@ -355,6 +356,82 @@ const PAINTERS: Record<string, GraftPainter> = {
     disc(ctx, fleshOf(s, gold, dead), r.tx - r.f * 6, r.ty - 2, rad + 1);
     eyeball(ctx, s, r.tx - r.f * 8, r.ty - 2, rad, -r.f, Math.sin(r.t / 25) * 0.5, dead, gold);
   },
+  // ---- gland: sacs of flammable bile, swollen under the skin
+  'gland:skull': (ctx, s, r, _g, dead, big) => {
+    for (const i of [-1, 0, 1]) {
+      const x = r.hx + i * 3 - r.f;
+      const y = r.hy - 5 - (i === 0 ? 2 : 0);
+      line(ctx, INK, 3.4, [x, r.hy - 3, x + i, y - 2 * big]);
+      line(ctx, s.m, 1.8, [x, r.hy - 3, x + i, y - 2 * big]);
+      if (dead) continue;
+      for (let k = 0; k < 2; k++) {
+        const up = ((r.t * 0.35 + i * 7 + k * 9) % 14) * big;
+        ctx.fillStyle = k ? s.l : '#f0ead2';
+        ctx.fillRect(Math.round(x + i + Math.sin(r.t / 9 + k + i) * 1.5), Math.round(y - 3 - up), 1, 1);
+      }
+    }
+  },
+  'gland:jaw': (ctx, s, r, _g, dead, big) => {
+    const sw = swing(r, 'special');
+    const swell = (sw.phase === 'startup' ? 1 + sw.k * 0.5 : sw.phase === 'active' ? 0.8 : 1 + Math.sin(r.t / 20) * 0.08) * big;
+    const x = r.hx + r.f * 2;
+    const y = r.hy + 5;
+    oval(ctx, INK, x, y, 4.6 * swell + 1, 3.6 * swell + 1);
+    oval(ctx, s.m, x, y, 4.6 * swell, 3.6 * swell);
+    if (!dead) oval(ctx, s.l, x - r.f, y - 1, 1.8 * swell, 1.2 * swell);
+    line(ctx, INK, 3, [r.hx + r.f * 3, r.hy + 2, r.hx + r.f * 7, r.hy + 2]);
+    line(ctx, s.d, 1.6, [r.hx + r.f * 3, r.hy + 2, r.hx + r.f * 7, r.hy + 2]);
+  },
+  'gland:arms': (ctx, s, r, gold, dead, big) => {
+    const sw = swing(r, 'attack');
+    const f = r.f;
+    const reach = (sw.phase === 'active' ? (sw.step === 2 ? 20 : 16) : sw.phase === 'startup' ? 2 : 7) * big;
+    const hx = r.sx + f * reach;
+    const hy = sw.phase === 'active' ? r.sy + 2 - (sw.step === 1 ? 3 : 0) : sw.phase === 'startup' ? r.sy + 1 : r.sy + 11;
+    const ex = r.sx + f * reach * 0.4 - f * (sw.phase === 'startup' ? 4 : 0);
+    const ey = (r.sy + hy) / 2 + 3;
+    line(ctx, INK, 5.4, [r.sx, r.sy, ex, ey, hx, hy]);
+    line(ctx, fleshOf(s, gold, dead), 3.4, [r.sx, r.sy, ex, ey, hx, hy]);
+    const rr = 3.6 * big * (sw.step === 2 && sw.phase !== 'none' ? 1.3 : 1);
+    oval(ctx, INK, hx, hy, rr + 1, rr + 1);
+    oval(ctx, s.m, hx, hy, rr, rr);
+    if (!dead) oval(ctx, sw.phase === 'active' ? '#f0ead2' : s.l, hx - f, hy - 1, rr * 0.5, rr * 0.4);
+    line(ctx, s.d, 0.8, [ex, ey, hx - f * rr, hy]);
+  },
+  'gland:torso': (ctx, s, r, _g, dead, big) => {
+    const pulse = dead ? 0 : Math.sin(r.t / 18) * 0.5;
+    const x = r.tx + r.f * 2;
+    const y = r.ty + 2;
+    oval(ctx, INK, x, y, 5 * big + 1, 5.4 * big + 1 + pulse);
+    oval(ctx, s.m, x, y, 5 * big, 5.4 * big + pulse);
+    if (!dead) oval(ctx, s.l, x - r.f * 1.5, y - 1.5, 2 * big, 2.2 * big);
+    for (const k of [-1, 1]) line(ctx, s.d, 0.8, [x, y + k * 2, x - r.f * 6, y + k * 5]);
+  },
+  'gland:legs': (ctx, s, r, _g, dead, big) => {
+    for (const i of [-1, 1]) {
+      const x = r.tx + i * 4;
+      oval(ctx, INK, x, r.ground - 2.5, 3.4 * big + 1, 2.6 * big + 1);
+      oval(ctx, s.m, x, r.ground - 2.5, 3.4 * big, 2.6 * big);
+      if (dead) continue;
+      ctx.fillStyle = (r.t >> 3) % 2 ? s.l : '#f0ead2';
+      ctx.fillRect(Math.round(x + Math.sin(r.t / 7 + i) * 2), Math.round(r.ground - 6 - ((r.t / 4 + i * 3) % 4)), 1, 1);
+    }
+  },
+  'gland:back': (ctx, s, r, _g, dead, big) => {
+    const f = r.f;
+    const x = r.tx - f * 6;
+    const y = r.ty - 2;
+    oval(ctx, INK, x, y, 4 * big + 1, 5 * big + 1);
+    oval(ctx, s.m, x, y, 4 * big, 5 * big);
+    if (!dead) oval(ctx, s.l, x - f, y - 2, 1.4, 1.8);
+    line(ctx, INK, 4, [x - f, y + 4, x - f * 4, y + 10]);
+    line(ctx, s.d, 2.2, [x - f, y + 4, x - f * 4, y + 10]);
+    if (!dead && !r.p.grounded) {
+      const len = 5 + ((r.t >> 1) % 3) * 2;
+      poly(ctx, s.l, [x - f * 5.5, y + 10, x - f * 2.5, y + 10, x - f * 5, y + 10 + len]);
+      poly(ctx, '#f0ead2', [x - f * 4.8, y + 10, x - f * 3.2, y + 10, x - f * 4.4, y + 10 + len * 0.5]);
+    }
+  },
   // ---- carapace
   'carapace:skull': (ctx, s, r, _g, _dead, big) => {
     const f = r.f;
@@ -481,7 +558,7 @@ const PAINTERS: Record<string, GraftPainter> = {
   },
 };
 
-const BASE_SHADES: Record<string, Shades> = { legs: BONE, maw: GUM, eyes: BONE, carapace: CHITIN };
+const BASE_SHADES: Record<string, Shades> = { legs: BONE, maw: GUM, eyes: BONE, carapace: CHITIN, gland: GLAND };
 
 function drawGraft(ctx: Ctx, g: Graft, slot: Slot, r: Rig, pass: Pass): void {
   const painter = PAINTERS[`${g.element}:${slot}`];
@@ -659,6 +736,10 @@ export function drawOrgan(ctx: Ctx, element: string, golden: boolean, x: number,
   if (element === 'eyes') eyeball(ctx, s, x, y, 3.5, Math.sin(frame / 20), 0, false, golden);
   else if (element === 'maw') for (let i = -2; i <= 2; i++) poly(ctx, s.l, [x + i * 2 - 1, y - 2, x + i * 2 + 1, y - 2, x + i * 2, y + 3]);
   else if (element === 'legs') line(ctx, s.l, 2, [x - 3, y - 3, x + 1, y, x - 2, y + 4]);
+  else if (element === 'gland') {
+    oval(ctx, s.m, x, y + 0.5, 3.6, 3 + Math.sin(frame / 16) * 0.4);
+    disc(ctx, s.l, x - 1, y - 1, 1.2);
+  }
   else poly(ctx, s.m, [x - 4, y - 2, x + 4, y - 3, x + 4, y + 3, x - 4, y + 3]);
 }
 
@@ -681,6 +762,44 @@ export function drawEnemy(ctx: Ctx, e: Enemy, ai: string, frame: number, pass: P
     disc(ctx, gold ? GOLDS.d : iris === W ? '#a84050' : iris, x + f * r * 0.3, y, r * 0.55);
     if (r >= 1.4) disc(ctx, INK, x + f * r * 0.4, y, r * 0.25);
   };
+
+  if (e.type === 'bouilleur') {
+    // A sac of boiling bile on stubby legs, a puckered spout on top.
+    const swell = windup ? 1 + Math.min(1, e.stateFrame / 30) * 0.3 : strike ? 0.85 : 1 + Math.sin(frame / 22 + e.id) * 0.05;
+    const rx = (e.w / 2 + 1) * swell;
+    const ry = (e.h / 2) * swell;
+    const cy = base - 4 - ry;
+    if (gold) {
+      for (let i = 0; i < 4; i++) disc(ctx, GOLDS.m, cx + (hash(e.id + i) - 0.5) * rx * 1.5, cy + (hash(e.id * 2 + i) - 0.5) * ry * 1.4, 1);
+      return;
+    }
+    const step = Math.abs(e.vx) > 3 && e.grounded ? Math.sin(frame / 4) * 1.5 : 0;
+    for (const i of [-1, 0, 1]) {
+      line(ctx, INK, 3.2, [cx + i * 4, base - 5, cx + i * 5 + (i === 0 ? -step : step), base]);
+      line(ctx, skin('#7c2433'), 1.6, [cx + i * 4, base - 5, cx + i * 5 + (i === 0 ? -step : step), base]);
+    }
+    oval(ctx, INK, cx, cy, rx + 1.2, ry + 1.2);
+    const g = ctx.createRadialGradient(cx - f * 2, cy + 1, 1, cx, cy, rx + 2);
+    g.addColorStop(0, hurt ? W : flash ? W : '#86a043');
+    g.addColorStop(0.45, hurt ? W : '#4f6b2a');
+    g.addColorStop(0.8, hurt ? W : '#7c2433');
+    g.addColorStop(1, hurt ? W : '#4f1622');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+    for (let i = 0; i < 3; i++) {
+      const by = cy + ry * 0.5 - ((frame * 0.3 + i * 5 + e.id) % (ry * 1.2));
+      ctx.fillStyle = '#f0ead2';
+      ctx.fillRect(Math.round(cx - 3 + i * 3), Math.round(by), 1, 1);
+    }
+    line(ctx, INK, 4.4, [cx + f * 2, cy - ry + 1, cx + f * 4, cy - ry - 3]);
+    line(ctx, skin('#a84050'), 2.6, [cx + f * 2, cy - ry + 1, cx + f * 4, cy - ry - 3]);
+    disc(ctx, INK, cx + f * 4.5, cy - ry - 3.5, windup ? 1.8 : 1.1);
+    eye(cx + f * (rx - 2), cy - 1, 1.6);
+    eye(cx + f * (rx - 5), cy - ry * 0.55, 1.1);
+    return;
+  }
 
   if (ai === 'melee') {
     // A hunched, misgrown humanoid: arms too long, eyes where they should not be.
@@ -944,6 +1063,23 @@ export function drawDoor(ctx: Ctx, x: number, floor: number, big: boolean, seale
       const k = ((frame * 0.4 + i * 13) % 30) / 30;
       ctx.fillStyle = `rgba(210,199,168,${0.5 * (1 - k)})`;
       ctx.fillRect(Math.round(x - 5 + i * 5 + Math.sin(frame / 20 + i) * 2), Math.round(top + 8 + k * (h - 12)), 1, 2);
+    }
+  }
+}
+
+/** Bile fire: green tongues with a pale core. `seed` keeps neighbouring fires out of step. */
+export function drawFlames(ctx: Ctx, x: number, base: number, w: number, height: number, frame: number, seed: number): void {
+  for (let i = 0; i < w; i += 2) {
+    const n = Math.sin(frame / 5 + i * 1.3 + seed) * 0.5 + Math.sin(frame / 3 + i * 0.7 + seed * 2) * 0.5;
+    const edge = 1 - Math.abs(i / Math.max(1, w - 2) - 0.5) * 1.2;
+    const h = Math.max(1, Math.round(height * edge * (0.65 + 0.35 * n)));
+    ctx.fillStyle = '#4f6b2a';
+    ctx.fillRect(Math.round(x + i), Math.round(base - h), 2, h);
+    ctx.fillStyle = '#86a043';
+    ctx.fillRect(Math.round(x + i), Math.round(base - h * 0.7), 2, Math.round(h * 0.7));
+    if (h > 3 && (i >> 1) % 2 === 0) {
+      ctx.fillStyle = '#f0ead2';
+      ctx.fillRect(Math.round(x + i), Math.round(base - h * 0.35), 1, Math.max(1, Math.round(h * 0.35)));
     }
   }
 }

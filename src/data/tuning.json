@@ -108,5 +108,17 @@
   "level": {
     "doorRange": 14,
     "doorsLockedInCombat": false
+  },
+  "burn": {
+    "tickFrames": 30,
+    "enemyDamage": 4,
+    "playerDamage": 3,
+    "trailBurnFrames": 120,
+    "trailEveryFrames": 4,
+    "trailWidth": 14,
+    "dodgeExtinguishes": true
+  },
+  "glide": {
+    "fallSpeed": 70
   }
 }

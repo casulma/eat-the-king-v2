@@ -2,7 +2,7 @@ import { getEnemyDef } from './config';
 import { rollLoot } from './drops';
 import { hitboxRect, moveAndCollide, overlaps, DT } from './physics';
 import { worldRng } from './rng';
-import type { AttackDef, DamageType, Enemy, GameEvent, Rect, Vec, World } from './types';
+import type { AttackDef, DamageType, Enemy, GameEvent, PuddleDef, Rect, Vec, World } from './types';
 
 export function emit(world: World, event: GameEvent): void {
   world.events.push(event);
@@ -45,6 +45,78 @@ function killEnemy(world: World, e: Enemy): void {
   });
   const c = centerOf(e);
   emit(world, { type: 'death', x: c.x, y: c.y, golden: e.golden });
+  const burst = getEnemyDef(world.cfg, e.type).deathPuddle;
+  if (burst) spawnPuddle(world, 'enemy', c.x, e.y + e.h, burst);
+}
+
+/** Sets something alight; a longer burn replaces a shorter one, it never stacks. */
+export function ignite(world: World, target: Enemy | 'player', frames: number): void {
+  if (frames <= 0) return;
+  const body = target === 'player' ? world.player : target;
+  if (target === 'player' && world.player.state === 'dead') return;
+  if (body.burn <= 0) {
+    const c = centerOf(body);
+    emit(world, { type: 'ignite', x: c.x, y: c.y, target: target === 'player' ? 'player' : 'enemy' });
+  }
+  body.burn = Math.max(body.burn, frames);
+}
+
+export function spawnPuddle(world: World, owner: 'player' | 'enemy', cx: number, floorY: number, def: PuddleDef): void {
+  world.hazards.push({ id: world.nextId++, owner, x: cx - def.w / 2, y: floorY - 6, w: def.w, h: 6, life: def.lifeFrames, burn: def.burn });
+  emit(world, { type: 'puddle', x: cx, y: floorY });
+}
+
+function killPlayer(world: World): void {
+  const p = world.player;
+  const c = centerOf(p);
+  p.hp = 0;
+  p.burn = 0;
+  p.state = 'dead';
+  p.stateFrame = 0;
+  p.attack = null;
+  p.vx = 0;
+  world.mode = 'dead';
+  world.deadFrames = 0;
+  emit(world, { type: 'playerDeath', x: c.x, y: c.y });
+}
+
+/** Fire eats at whatever is alight, without knockback or hitstun. */
+export function updateBurn(world: World): void {
+  const t = world.cfg.tuning.burn;
+  for (const e of [...world.enemies]) {
+    if (e.burn <= 0) continue;
+    e.burn--;
+    if (e.burn % t.tickFrames !== 0) continue;
+    e.hp -= t.enemyDamage;
+    const c = centerOf(e);
+    emit(world, { type: 'hit', x: c.x, y: c.y, damage: t.enemyDamage, target: 'enemy', heavy: false, dot: true });
+    if (e.hp <= 0) killEnemy(world, e);
+  }
+  const p = world.player;
+  if (p.burn > 0 && p.state !== 'dead') {
+    p.burn--;
+    if (p.burn % t.tickFrames === 0) {
+      p.hp -= t.playerDamage;
+      const c = centerOf(p);
+      emit(world, { type: 'hit', x: c.x, y: c.y, damage: t.playerDamage, target: 'player', heavy: false, dot: true });
+      if (p.hp <= 0) killPlayer(world);
+    }
+  }
+}
+
+/** Burning ground: puddles of bile, trails of embers. */
+export function updateHazards(world: World): void {
+  const p = world.player;
+  const dodging = p.state === 'dodge' && p.stateFrame < world.cfg.tuning.dodge.iframes;
+  for (const h of world.hazards) {
+    h.life--;
+    if (h.owner === 'enemy') {
+      if (!dodging && p.state !== 'dead' && overlaps(h, p)) ignite(world, 'player', h.burn);
+    } else {
+      for (const e of world.enemies) if (overlaps(h, e)) ignite(world, e, h.burn);
+    }
+  }
+  world.hazards = world.hazards.filter((h) => h.life > 0);
 }
 
 /** `knockback` is already oriented (x signed). */
@@ -92,20 +164,14 @@ export function damagePlayer(
   emit(world, { type: 'hit', x: c.x, y: c.y, damage: dealt, target: 'player', heavy: dealt >= 15 });
   addHitstop(world, hitstop);
 
+  if (meleeAttacker && stats.contactBurn > 0) ignite(world, meleeAttacker, stats.contactBurn);
   if (meleeAttacker && stats.thorns > 0) {
     const dir = Math.sign(centerOf(meleeAttacker).x - c.x) || 1;
     damageEnemy(world, meleeAttacker, stats.thorns, { x: dir * 120, y: -80 }, t.combat.enemyHurtFrames);
   }
 
   if (p.hp <= 0) {
-    p.hp = 0;
-    p.state = 'dead';
-    p.stateFrame = 0;
-    p.attack = null;
-    p.vx = 0;
-    world.mode = 'dead';
-    world.deadFrames = 0;
-    emit(world, { type: 'playerDeath', x: c.x, y: c.y });
+    killPlayer(world);
     return true;
   }
 
@@ -136,6 +202,8 @@ export function spawnProjectile(
   const def = attack.projectile;
   if (!def) return;
   const len = Math.hypot(dir.x, dir.y) || 1;
+  // A lobbed shot is aimed to come down on the target after a fixed flight time.
+  const arc = def.gravity && def.arcSeconds ? def.arcSeconds : 0;
   world.projectiles.push({
     id: world.nextId++,
     owner,
@@ -143,8 +211,8 @@ export function spawnProjectile(
     y: from.y - def.h / 2,
     w: def.w,
     h: def.h,
-    vx: (dir.x / len) * def.speed,
-    vy: (dir.y / len) * def.speed,
+    vx: arc ? dir.x / arc : (dir.x / len) * def.speed,
+    vy: arc ? dir.y / arc - ((def.gravity ?? 0) * arc) / 2 : (dir.y / len) * def.speed,
     life: def.lifeFrames,
     damage,
     knockback: attack.knockback,
@@ -153,6 +221,9 @@ export function spawnProjectile(
     type: attack.type,
     pierce: def.pierce,
     hitIds: [],
+    gravity: def.gravity ?? 0,
+    burn: attack.burn ?? 0,
+    puddle: def.puddle ?? null,
   });
 }
 
@@ -161,16 +232,21 @@ export function updateProjectiles(world: World): void {
   const p = world.player;
   const kept = [];
   for (const proj of world.projectiles) {
+    proj.vy += proj.gravity * DT;
     proj.x += proj.vx * DT;
     proj.y += proj.vy * DT;
     proj.life--;
-    let alive = proj.life > 0 && !solids.some((s) => overlaps(proj, s));
+    const wall = solids.find((s) => overlaps(proj, s));
+    let alive = proj.life > 0 && !wall;
+    // Spilled on a floor, burning bile keeps burning.
+    if (wall && proj.puddle && proj.vy > 0 && proj.y < wall.y + 6) spawnPuddle(world, proj.owner, proj.x + proj.w / 2, wall.y, proj.puddle);
     if (alive && proj.owner === 'player') {
       for (const e of [...world.enemies]) {
         if (proj.hitIds.includes(e.id) || !overlaps(proj, e)) continue;
         proj.hitIds.push(e.id);
         const dir = Math.sign(proj.vx) || 1;
         damageEnemy(world, e, proj.damage, { x: proj.knockback.x * dir, y: proj.knockback.y }, proj.hitstun);
+        ignite(world, e, world.enemies.includes(e) ? proj.burn : 0);
         addHitstop(world, proj.hitstop);
         if (!proj.pierce) {
           alive = false;
@@ -181,6 +257,7 @@ export function updateProjectiles(world: World): void {
       const dir = Math.sign(proj.vx) || 1;
       const sourceX = centerOf(p).x - dir;
       if (damagePlayer(world, proj.damage, proj.type, sourceX, { x: proj.knockback.x * dir, y: proj.knockback.y }, proj.hitstop)) {
+        ignite(world, 'player', proj.burn);
         alive = false;
       }
     }
@@ -211,6 +288,7 @@ export function resolvePlayerHits(world: World): void {
     for (const e of [...world.enemies]) {
       if (p.hitIds.includes(e.id) || !overlaps(box, e)) continue;
       hitEnemy(world, e, Math.round(a.damage * stats.damageMult), a.knockback, a.hitstun ?? t.combat.enemyHurtFrames, a.hitstop);
+      if (a.burn && world.enemies.includes(e)) ignite(world, e, a.burn);
       connected = true;
     }
     if (connected) {
@@ -230,7 +308,13 @@ export function resolvePlayerHits(world: World): void {
     }
   }
 
+  // Ember soles: a dodge along the ground leaves fire behind.
+  if (p.state === 'dodge' && stats.dodgeTrail > 0 && p.grounded && p.stateFrame % t.burn.trailEveryFrames === 0) {
+    world.hazards.push({ id: world.nextId++, owner: 'player', x: p.x + p.w / 2 - t.burn.trailWidth / 2, y: p.y + p.h - 6, w: t.burn.trailWidth, h: 6, life: stats.dodgeTrail, burn: t.burn.trailBurnFrames });
+  }
+
   for (const e of [...world.enemies]) {
+    if (stats.contactBurn > 0 && overlaps(p, e)) ignite(world, e, stats.contactBurn);
     if (e.contactCooldown > 0) {
       e.contactCooldown--;
       continue;

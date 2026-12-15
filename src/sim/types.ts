@@ -44,6 +44,17 @@ export interface ProjectileDef {
   w: number;
   h: number;
   pierce: boolean;
+  /** Lobbed: falls with this gravity, aimed to land on the target after `arcSeconds`. */
+  gravity?: number;
+  arcSeconds?: number;
+  /** Burning puddle left where it lands. */
+  puddle?: PuddleDef;
+}
+export interface PuddleDef {
+  w: number;
+  lifeFrames: number;
+  /** Frames of burn given to whoever stands in it. */
+  burn: number;
 }
 /** Frame data of an attack, at 60 frames per second. */
 export interface AttackDef {
@@ -66,6 +77,8 @@ export interface AttackDef {
   /** 0..1 share of horizontal control kept during the attack. */
   moveControl?: number;
   healOnHit?: number;
+  /** Frames of burn set on whatever this hits. */
+  burn?: number;
   /** Attacks chained when the same button is pressed again in time: the last is a finisher. */
   combo?: string[];
   /** Held attack: stays active while the button is held, hits every tick, then cools down. */
@@ -88,6 +101,8 @@ export interface EnemyDef {
   /** Floats this many pixels above the ground instead of walking. */
   hover?: number;
   attack?: AttackDef;
+  /** Bursts into a burning puddle when it dies. */
+  deathPuddle?: PuddleDef;
   guaranteed?: ElementId[];
   dropTable?: Record<ElementId, number>;
 }
@@ -108,11 +123,14 @@ export const STATS = [
   'damageMult',
   'damageTakenMult',
   'eatHeal',
+  'contactBurn',
+  'dodgeTrail',
+  'lightBonus',
 ] as const;
 /** Stats that multiply: their neutral value is 1. */
 export const MULT_STATS: readonly string[] = ['moveSpeedMult', 'damageMult', 'damageTakenMult'];
 export type StatId = (typeof STATS)[number];
-export const FLAGS = ['walk', 'agile', 'devour', 'seeLoot'] as const;
+export const FLAGS = ['walk', 'agile', 'devour', 'seeLoot', 'glide', 'senseEnemies'] as const;
 export type FlagId = (typeof FLAGS)[number];
 
 export type VisionSource =
@@ -269,6 +287,8 @@ export interface Player extends Rect {
   profile: BodyProfile;
   inventory: Graft[];
   ichor: number;
+  /** Frames left on fire. */
+  burn: number;
 }
 
 export type EnemyState = 'fall' | 'idle' | 'chase' | 'windup' | 'strike' | 'recover' | 'hurt';
@@ -292,6 +312,8 @@ export interface Enemy extends Rect {
   patrolDir: 1 | -1;
   /** Frames before the player's passive contact damage can hit again. */
   contactCooldown: number;
+  /** Frames left on fire. */
+  burn: number;
 }
 
 export interface Corpse extends Rect {
@@ -318,10 +340,20 @@ export interface Projectile extends Rect {
   type: DamageType;
   pierce: boolean;
   hitIds: number[];
+  gravity: number;
+  burn: number;
+  puddle: PuddleDef | null;
+}
+/** A patch of burning ground: sets alight whoever is not on its owner's side. */
+export interface Hazard extends Rect {
+  id: number;
+  owner: 'player' | 'enemy';
+  life: number;
+  burn: number;
 }
 
 export type GameEvent =
-  | { type: 'hit'; x: number; y: number; damage: number; target: 'enemy' | 'player'; heavy: boolean }
+  | { type: 'hit'; x: number; y: number; damage: number; target: 'enemy' | 'player'; heavy: boolean; dot?: boolean }
   | { type: 'death'; x: number; y: number; golden: boolean }
   | { type: 'playerDeath'; x: number; y: number }
   | { type: 'impact'; x: number; y: number }
@@ -333,6 +365,8 @@ export type GameEvent =
   | { type: 'eat'; x: number; y: number; loot: Graft[] }
   | { type: 'graft'; slot: Slot; graft: Graft; random: boolean; rejected: boolean }
   | { type: 'vatOpen' }
+  | { type: 'ignite'; x: number; y: number; target: 'enemy' | 'player' }
+  | { type: 'puddle'; x: number; y: number }
   | { type: 'room'; name: string; first: boolean }
   | { type: 'doorRefused'; reason: 'sealed' | 'combat' };
 
@@ -352,6 +386,7 @@ export interface World {
   enemies: Enemy[];
   corpses: Corpse[];
   projectiles: Projectile[];
+  hazards: Hazard[];
   events: GameEvent[];
   nextId: number;
   carcassSpawned: boolean;

@@ -90,5 +90,55 @@
       "maw": 1
     },
     "hover": 12
+  },
+  "bouilleur": {
+    "name": "Bouilleur",
+    "ai": "ranged",
+    "hp": 46,
+    "w": 18,
+    "h": 18,
+    "speed": 22,
+    "aggroRange": 210,
+    "attackRange": 160,
+    "keepAway": 70,
+    "cooldownFrames": 95,
+    "attack": {
+      "name": "Crachat",
+      "startup": 38,
+      "active": 1,
+      "recovery": 30,
+      "projectile": {
+        "speed": 0,
+        "lifeFrames": 160,
+        "w": 6,
+        "h": 6,
+        "pierce": false,
+        "gravity": 700,
+        "arcSeconds": 0.9,
+        "puddle": {
+          "w": 28,
+          "lifeFrames": 170,
+          "burn": 90
+        }
+      },
+      "damage": 6,
+      "burn": 110,
+      "knockback": {
+        "x": 70,
+        "y": -60
+      },
+      "hitstop": 3,
+      "type": "physical"
+    },
+    "deathPuddle": {
+      "w": 36,
+      "lifeFrames": 200,
+      "burn": 90
+    },
+    "dropTable": {
+      "gland": 7,
+      "maw": 1,
+      "legs": 1
+    }
   }
 }

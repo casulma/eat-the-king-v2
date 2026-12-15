@@ -102,6 +102,10 @@ export class Fx {
     };
     switch (e.type) {
       case 'hit':
+        if (e.dot) {
+          this.texts.push({ x: e.x, y: e.y - 8, text: String(Math.round(e.damage)), life: 30, color: '#86a043' });
+          break;
+        }
         this.shake = Math.max(this.shake, e.heavy ? 6 : 3);
         this.burst(e.x, e.y, e.heavy ? 14 : 7, e.target === 'player' ? '#b8475a' : '#6e1f2c', e.heavy ? 190 : 130);
         this.texts.push({ x: e.x, y: e.y - 8, text: String(Math.round(e.damage)), life: 40, color: e.target === 'player' ? '#ff8a8a' : '#e8e0d0' });
@@ -130,6 +134,14 @@ export class Fx {
         break;
       case 'attack':
         if (e.by === 'enemy') pulse(e.x, e.y, 1);
+        break;
+      case 'ignite':
+        this.burst(e.x, e.y, 8, '#86a043', 110);
+        if (e.target === 'player') this.toast('Vous brûlez. Esquivez pour étouffer les flammes.');
+        break;
+      case 'puddle':
+        this.burst(e.x, e.y, 10, '#4f6b2a', 120);
+        pulse(e.x, e.y, 0.8);
         break;
       case 'room':
         this.particles = [];

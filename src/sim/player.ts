@@ -27,6 +27,7 @@ export function createPlayer(cfg: GameConfig, spawn: Vec): Player {
     activeEnd: 0,
     combo: { button: null, step: 0, timer: 0 },
     cooldowns: { attack: 0, special: 0 },
+    burn: 0,
     hitIds: [],
     hp: t.maxHp,
     maxHp: t.maxHp,
@@ -121,6 +122,8 @@ function startDodge(world: World, input: InputFrame): boolean {
   p.hitIds = [];
   p.buffers.dodge = 0;
   p.jumpCut = false;
+  // Rolling on the ground smothers the flames.
+  if (world.cfg.tuning.burn.dodgeExtinguishes) p.burn = 0;
   const c = centerOf(p);
   emit(world, { type: 'dodge', x: c.x, y: c.y });
   return true;
@@ -271,6 +274,8 @@ export function updatePlayer(world: World, input: InputFrame): void {
   if (p.vy >= 0) p.jumpCut = false;
 
   p.vy = Math.min(p.vy + (p.vy < 0 ? t.gravity.rise : t.gravity.fall) * DT, t.gravity.maxFall);
+  // Nozzle on the back: holding jump while falling turns the fall into a glide.
+  if (p.profile.flags.glide && input.jump && !p.grounded && p.vy > t.glide.fallSpeed) p.vy = t.glide.fallSpeed;
 
   const wasGrounded = p.grounded;
   const landing = moveAndCollide(p, world.room.solids, DT);

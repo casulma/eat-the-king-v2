@@ -28,6 +28,7 @@ export function spawnEnemy(world: World, type: string, x: number, y: number, gol
     homeX: x,
     patrolDir: -1,
     contactCooldown: 0,
+    burn: 0,
   };
   world.enemies.push(e);
   return e;

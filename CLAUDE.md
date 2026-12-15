@@ -52,7 +52,8 @@ Règles d'architecture, non négociables :
    durées : dans `src/data/*.json`, lus à chaque image via `world.cfg`, donc modifiables en direct
    par le panneau de debug.
 5. **La table éléments × emplacements est une donnée** (`src/data/grafts.json`). Le code ne connaît
-   que des primitives d'effet (stat, flag, vision, attaque). Ajouter une greffe = éditer le JSON.
+   que des primitives d'effet (stat, flag, vision, attaque) ; brûlure et sol en feu passent par
+   des stats et par le champ `burn` des attaques. Ajouter une greffe = éditer le JSON.
    Ajouter une primitive = code + test.
 
 ## Règles de travail

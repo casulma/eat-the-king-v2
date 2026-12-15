@@ -73,6 +73,7 @@ La source de vérité est `src/data/grafts.json` (24 cases, chacune avec une var
 | **Jambes** | *Couronne de pattes* : petit saut, cercle de vision | *Mandibules-pattes* : bond plongeant, petit saut | *Bras-pattes* : ruade en trois temps, agile, saut moyen | *Thorax à pattes* : très rapide, agile, saut moyen | *Jambes* : debout, marche et grand saut | *Pattes dorsales* : agile, bon saut, +1 saut aérien |
 | **Gueule** | *Crâne-gueule* : dévore, les cadavres soignent plus | *Gueule* : morsure en trois temps, dévore | *Bras-gueules* : morsures à allonge qui soignent, en trois temps | *Gueule ventrale* : mord au contact | *Pieds-gueules* : mord en retombant | *Gueule dorsale* : riposte au corps à corps |
 | **Yeux** | *Yeux* : vision complète, rien d'autre | *Regard* : rayon maintenu qui sidère, large cône | *Yeux-pédoncules* : tir de larme, long cône | *Torse aux cent yeux* : grand cercle, résistance psychique | *Yeux plantaires* : bande au ras du sol, voit le butin | *Yeux dorsaux* : cercle moyen, dos gardé |
+| **Glande** | *Fumerolles* : éclaire loin, sent les ennemis dans le noir | *Souffle* : feu maintenu, enflamme, puis recharge | *Poings ardents* : trois temps, la finition enflamme | *Fournaise* : ceux qui vous touchent prennent feu | *Semelles de braise* : l'esquive laisse une traînée de feu | *Tuyère* : maintenir le saut pour planer |
 | **Carapace** | *Casque* : protection physique et psychique | *Bec* : coups très rapides, en trois temps | *Masses* : coups lents et lourds, en trois temps | *Plastron* : armure et PV, plus lent | *Sabots* : piétinement, résiste au recul | *Dos blindé* : dos gardé, l'esquive blesse |
 
 ### Greffer « au mauvais endroit » doit rester un vrai choix
@@ -96,6 +97,17 @@ Chaque greffe compte pour la stature du corps : saine 1, vigoureuse 2, nécrosé
 La stature ajoute des PV et des dégâts, agrandit le corps à l'écran et allonge sa boîte de
 collision debout (`tuning.stature.*`). Un corps de belles greffes devient visiblement plus grand
 et plus fort ; un corps de greffes pourries reste chétif.
+
+### Feu et brûlure (monde 1, étape 2)
+
+- **Brûlure** : un nombre d'images pendant lesquelles la cible perd des PV à intervalle fixe, sans
+  recul ni étourdissement. Une brûlure plus longue remplace la plus courte, elles ne se cumulent
+  pas. Le joueur brûle aussi ; **une esquive étouffe les flammes** (`tuning.burn.*`).
+- **Sol en feu** (`hazards`) : flaques de bile des Bouilleurs, traînée des Semelles de braise. Le
+  feu n'embrase que le camp adverse de celui qui l'a posé. Traverser en esquive ne brûle pas.
+- Une attaque enflamme si elle porte `burn` (données). Le feu est vert : c'est de la bile, et l'or
+  reste réservé à la grâce.
+- Le feu éclaire, et se sent même sans yeux.
 
 ### Issue d'une greffe
 
@@ -300,6 +312,8 @@ Toutes en configuration, toutes à valider :
 | Croissance du corps | stature = somme des greffes saines, vigoureuses, dorées | `tuning.stature.*` |
 | Passages pendant un combat | ouverts : on peut fuir | `tuning.level.doorsLockedInCombat` |
 | Vagues qui retombent | seulement dans la Fosse, en attendant l'horloge | `respawns` de chaque salle |
+| Esquive et feu | l'esquive éteint la brûlure du joueur | `tuning.burn.dodgeExtinguishes` |
+| Glande aux jambes | ne donne ni marche ni saut : on roule en laissant du feu | `grafts.json` |
 | Écholocalisation | onde périodique émise par le glob ; les chocs en émettent aussi | `tuning.echo.*` |
 
 ## 9. Questions ouvertes

@@ -465,5 +465,122 @@
       "h": 28
     },
     "combo": []
+  },
+  "fire_breath": {
+    "name": "Souffle",
+    "startup": 10,
+    "active": 10,
+    "recovery": 16,
+    "cancelFrom": 999,
+    "hitbox": {
+      "x": 4,
+      "y": -6,
+      "w": 46,
+      "h": 18
+    },
+    "damage": 2,
+    "burn": 150,
+    "knockback": {
+      "x": 25,
+      "y": 0
+    },
+    "hitstop": 0,
+    "hitstun": 10,
+    "moveControl": 0.35,
+    "type": "physical",
+    "channel": {
+      "maxFrames": 90,
+      "tickFrames": 8,
+      "cooldownPerFrame": 1.7
+    }
+  },
+  "fire_breath_golden": {
+    "extends": "fire_breath",
+    "name": "Souffle doré",
+    "damage": 3,
+    "burn": 210,
+    "hitbox": {
+      "x": 4,
+      "y": -8,
+      "w": 62,
+      "h": 22
+    },
+    "channel": {
+      "maxFrames": 120,
+      "tickFrames": 7,
+      "cooldownPerFrame": 1.4
+    }
+  },
+  "ember_fist": {
+    "name": "Poing ardent",
+    "startup": 5,
+    "active": 4,
+    "recovery": 13,
+    "cancelFrom": 13,
+    "hitbox": {
+      "x": 2,
+      "y": -2,
+      "w": 20,
+      "h": 12
+    },
+    "damage": 9,
+    "knockback": {
+      "x": 110,
+      "y": -50
+    },
+    "hitstop": 5,
+    "hitstun": 18,
+    "impulse": {
+      "x": 50,
+      "y": 0
+    },
+    "moveControl": 0.3,
+    "type": "physical",
+    "combo": [
+      "ember_fist_2",
+      "ember_fist_3"
+    ]
+  },
+  "ember_fist_2": {
+    "extends": "ember_fist",
+    "damage": 10,
+    "combo": []
+  },
+  "ember_fist_3": {
+    "extends": "ember_fist",
+    "name": "Embrasement",
+    "startup": 9,
+    "active": 5,
+    "recovery": 20,
+    "cancelFrom": 22,
+    "hitbox": {
+      "x": 2,
+      "y": -6,
+      "w": 26,
+      "h": 20
+    },
+    "damage": 16,
+    "burn": 210,
+    "knockback": {
+      "x": 260,
+      "y": -170
+    },
+    "hitstop": 9,
+    "hitstun": 28,
+    "impulse": {
+      "x": 110,
+      "y": 0
+    },
+    "combo": []
+  },
+  "ember_fist_golden": {
+    "extends": "ember_fist",
+    "name": "Poing ardent doré",
+    "damage": 12,
+    "burn": 60,
+    "combo": [
+      "ember_fist_2",
+      "ember_fist_3"
+    ]
   }
 }

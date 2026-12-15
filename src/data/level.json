@@ -144,7 +144,7 @@
           "golden": false
         },
         {
-          "type": "crieur",
+          "type": "bouilleur",
           "x": 540,
           "golden": false
         }
@@ -223,8 +223,8 @@
           "golden": false
         },
         {
-          "type": "crieur",
-          "x": 480,
+          "type": "bouilleur",
+          "x": 690,
           "golden": false
         }
       ],
@@ -297,13 +297,13 @@
           "golden": false
         },
         {
-          "type": "crieur",
-          "x": 560,
+          "type": "bouilleur",
+          "x": 450,
           "golden": false
         },
         {
-          "type": "rampant",
-          "x": 450,
+          "type": "crieur",
+          "x": 600,
           "golden": false
         }
       ],
@@ -364,7 +364,7 @@
           "golden": false
         },
         {
-          "type": "rampant",
+          "type": "bouilleur",
           "x": 470,
           "golden": false
         }

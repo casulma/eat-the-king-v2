@@ -15,7 +15,7 @@ const body = (b: Partial<Record<keyof Body, string>>, golden = false): Body => {
 
 describe('graft table (data)', () => {
   it('defines every element on every slot, with a golden variant', () => {
-    expect(Object.keys(cfg.grafts.elements).sort()).toEqual(['carapace', 'eyes', 'legs', 'maw']);
+    expect(Object.keys(cfg.grafts.elements).sort()).toEqual(['carapace', 'eyes', 'gland', 'legs', 'maw']);
     for (const element of Object.values(cfg.grafts.elements)) {
       for (const slot of SLOTS) {
         const cell = element.cells[slot];

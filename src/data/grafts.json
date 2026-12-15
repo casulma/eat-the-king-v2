@@ -902,6 +902,153 @@
           }
         }
       }
+    },
+    "gland": {
+      "name": "Glande",
+      "cells": {
+        "skull": {
+          "name": "Fumerolles",
+          "desc": "Votre crâne fume et luit : vous éclairez loin et sentez les ennemis dans le noir.",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "lightBonus",
+              "op": "add",
+              "value": 90
+            },
+            {
+              "type": "flag",
+              "flag": "senseEnemies"
+            }
+          ],
+          "golden": {
+            "desc": "Éclaire plus loin encore.",
+            "effects": [
+              {
+                "type": "stat",
+                "stat": "lightBonus",
+                "op": "add",
+                "value": 70
+              }
+            ]
+          }
+        },
+        "jaw": {
+          "name": "Souffle",
+          "desc": "Maintenez pour cracher le feu (spécial). Enflamme, puis doit recharger.",
+          "effects": [
+            {
+              "type": "attack",
+              "button": "special",
+              "attack": "fire_breath"
+            }
+          ],
+          "golden": {
+            "desc": "Plus long, plus large, recharge plus vite.",
+            "effects": [
+              {
+                "type": "attack",
+                "button": "special",
+                "attack": "fire_breath_golden"
+              }
+            ]
+          }
+        },
+        "arms": {
+          "name": "Poings ardents",
+          "desc": "Coups rapides en trois temps. La finition enflamme.",
+          "effects": [
+            {
+              "type": "attack",
+              "button": "attack",
+              "attack": "ember_fist"
+            }
+          ],
+          "golden": {
+            "desc": "Chaque coup enflamme un peu.",
+            "effects": [
+              {
+                "type": "attack",
+                "button": "attack",
+                "attack": "ember_fist_golden"
+              }
+            ]
+          }
+        },
+        "torso": {
+          "name": "Fournaise",
+          "desc": "Ceux qui vous touchent ou vous frappent au corps à corps prennent feu.",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "contactBurn",
+              "op": "add",
+              "value": 150
+            }
+          ],
+          "golden": {
+            "desc": "Ils brûlent plus longtemps.",
+            "effects": [
+              {
+                "type": "stat",
+                "stat": "contactBurn",
+                "op": "add",
+                "value": 120
+              }
+            ]
+          }
+        },
+        "legs": {
+          "name": "Semelles de braise",
+          "desc": "Votre esquive laisse une traînée de feu.",
+          "effects": [
+            {
+              "type": "stat",
+              "stat": "dodgeTrail",
+              "op": "add",
+              "value": 100
+            }
+          ],
+          "golden": {
+            "desc": "La traînée dure bien plus longtemps.",
+            "effects": [
+              {
+                "type": "stat",
+                "stat": "dodgeTrail",
+                "op": "add",
+                "value": 100
+              }
+            ]
+          }
+        },
+        "back": {
+          "name": "Tuyère",
+          "desc": "En l'air, maintenez le saut pour planer.",
+          "effects": [
+            {
+              "type": "flag",
+              "flag": "glide"
+            },
+            {
+              "type": "stat",
+              "stat": "jumpPower",
+              "op": "max",
+              "value": 0.45
+            }
+          ],
+          "golden": {
+            "desc": "Un saut aérien en plus.",
+            "effects": [
+              {
+                "type": "stat",
+                "stat": "airJumps",
+                "op": "add",
+                "value": 1
+              }
+            ]
+          }
+        }
+      }
     }
   }
 }

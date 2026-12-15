@@ -8,7 +8,7 @@ import type { Fx } from './fx';
 import { drawIntro, INTRO_END } from './intro';
 import { quantize } from './palette';
 import { DOORS } from '../sim/types';
-import { drawCorpse, drawDoor, drawEnemy, drawGlob, drawVat, GLOB_R } from './sprites';
+import { drawCorpse, drawDoor, drawEnemy, drawFlames, drawGlob, drawVat, GLOB_R } from './sprites';
 import type { GlobPose } from './sprites';
 
 /** Internal resolution of the game image. */
@@ -256,10 +256,24 @@ export class Renderer {
         px(ctx, '#a84050', e.x, e.y - 14, Math.max(1, Math.round((e.w * e.hp) / e.maxHp)), 2);
       }
     }
+    for (const e of world.enemies) if (e.burn > 0) drawFlames(ctx, e.x - 1, e.y + e.h * 0.55, e.w + 2, e.h * 0.7, world.frame, e.id);
+    for (const h of world.hazards) {
+      const dying = Math.min(1, h.life / 30);
+      drawFlames(ctx, h.x, h.y + h.h, h.w, (h.owner === 'enemy' ? 11 : 8) * dying, world.frame, h.id);
+    }
     for (const pr of world.projectiles) {
       const enemy = pr.owner === 'enemy';
       const cx = pr.x + pr.w / 2;
       const cy = pr.y + pr.h / 2;
+      if (pr.gravity > 0) {
+        ctx.fillStyle = '#050406';
+        ctx.fillRect(Math.round(cx - 4), Math.round(cy - 4), 8, 8);
+        ctx.fillStyle = '#86a043';
+        ctx.fillRect(Math.round(cx - 3), Math.round(cy - 3), 6, 6);
+        ctx.fillStyle = '#f0ead2';
+        ctx.fillRect(Math.round(cx - 1), Math.round(cy - 2), 2, 2);
+        continue;
+      }
       const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, 7);
       g.addColorStop(0, '#f0ead2');
       g.addColorStop(0.35, enemy ? '#a06ad8' : '#d2c7a8');
@@ -275,6 +289,7 @@ export class Renderer {
       ctx.fill();
     } else if (!blink) {
       drawGlob(ctx, pose, { pass: 'flesh' });
+      if (p.burn > 0) drawFlames(ctx, p.x - 1, p.y + p.h * 0.5, p.w + 2, p.h * 0.6, world.frame, 7);
     }
 
     // The active hitbox reads as a pale slash; a held attack, as a trembling beam.
@@ -282,7 +297,22 @@ export class Renderer {
     const phase = attackPhase(p);
     if (a?.hitbox && phase?.phase === 'active') {
       const box = hitboxRect(p, p.facing, a.hitbox);
-      if (a.channel) {
+      if (a.channel && a.burn) {
+        // A cone of burning bile, wider as it goes.
+        for (let i = 0; i < box.w; i += 3) {
+          const k = i / box.w;
+          const x = p.facing > 0 ? box.x + i : box.x + box.w - i - 3;
+          const spread = 2 + k * box.h * 0.5;
+          const wob = Math.sin(world.frame * 0.9 + i * 0.6) * (1 + k * 2);
+          const cy = box.y + box.h / 2 + wob;
+          ctx.fillStyle = k > 0.75 ? '#4f6b2a' : '#86a043';
+          ctx.fillRect(Math.round(x), Math.round(cy - spread), 3, Math.round(spread * 2));
+          if (k < 0.5) {
+            ctx.fillStyle = '#f0ead2';
+            ctx.fillRect(Math.round(x), Math.round(cy - spread * 0.4), 3, Math.max(1, Math.round(spread * 0.8)));
+          }
+        }
+      } else if (a.channel) {
         const cy = Math.round(box.y + box.h / 2 + Math.sin(world.frame * 1.7));
         ctx.fillStyle = 'rgba(160,106,216,0.5)';
         ctx.fillRect(box.x, cy - 2 - (world.frame % 3 === 0 ? 1 : 0), box.w, 5);
@@ -332,7 +362,13 @@ export class Renderer {
       lc.fillStyle = g;
       lc.fillRect(x + ox - r, y + oy - r, r * 2, r * 2);
     };
-    hole(p.x + p.w / 2, p.y + p.h / 2, look.lightRadius, 1);
+    hole(p.x + p.w / 2, p.y + p.h / 2, look.lightRadius + p.profile.stats.lightBonus, 1);
+    for (const h of world.hazards) hole(h.x + h.w / 2, h.y, 44, 0.8);
+    for (const e of world.enemies) {
+      if (e.burn > 0) hole(e.x + e.w / 2, e.y + e.h / 2, 40, 0.8);
+      else if (p.profile.flags.senseEnemies) hole(e.x + e.w / 2, e.y + e.h / 2, 26, 0.7);
+    }
+    if (p.burn > 0 || (a?.channel && a.burn && phase?.phase === 'active')) hole(p.x + p.w / 2 + p.facing * 20, p.y + p.h / 2, 70, 0.9);
     for (const v of room.vats) hole(v.x, v.y - 22, 62 + Math.sin(world.frame / 30) * 4, 0.85);
     for (const id of DOORS) {
       const at = room.doors[id];
@@ -540,11 +576,15 @@ export class Renderer {
       if (c.progress > 0) px(ctx, `rgba(${PAL.echo}, 0.8)`, c.x, c.y - 6, Math.round(c.w * c.progress), 1);
     }
     for (const e of world.enemies) {
-      const a = fx.reveal.get(`e${e.id}`);
+      const a = world.player.profile.flags.senseEnemies || e.burn > 0 ? 1 : fx.reveal.get(`e${e.id}`);
       if (!a) continue;
       ctx.strokeStyle = e.golden ? `rgba(242, 213, 104, ${a})` : `rgba(${PAL.echo}, ${a})`;
       ctx.strokeRect(Math.round(e.x) + 0.5, Math.round(e.y) + 0.5, e.w - 1, e.h - 1);
       if (e.state === 'windup') ctx.strokeRect(Math.round(e.x) - 1.5, Math.round(e.y) - 1.5, e.w + 3, e.h + 3);
+    }
+    // Heat is felt too: burning ground shows even to a blind body.
+    for (const h of world.hazards) {
+      for (let x = h.x; x < h.x + h.w; x += 3) px(ctx, `rgba(${PAL.echo}, ${0.35 + 0.3 * Math.sin(world.frame / 4 + x)})`, x, h.y + h.h - 2 - ((world.frame >> 2) + x) % 4, 1, 2);
     }
     // Psychic things are felt, not seen: always present in the dark.
     for (const pr of world.projectiles) {

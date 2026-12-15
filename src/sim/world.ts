@@ -1,4 +1,4 @@
-import { centerOf, emit, resolveEnemyHits, resolvePlayerHits, updateCorpses, updateProjectiles } from './combat';
+import { centerOf, emit, resolveEnemyHits, resolvePlayerHits, updateBurn, updateCorpses, updateHazards, updateProjectiles } from './combat';
 import { getEnemyDef, getRoom } from './config';
 import { createLevel, useDoor } from './level';
 import { spawnEnemy, updateEnemies } from './enemies';
@@ -25,6 +25,7 @@ export function createWorld(cfg: GameConfig, seed: number): World {
     enemies: [],
     corpses: [],
     projectiles: [],
+    hazards: [],
     events: [],
     nextId: 1,
     carcassSpawned: false,
@@ -117,6 +118,8 @@ export function stepWorld(world: World, input: InputFrame): void {
   updateProjectiles(world);
   resolvePlayerHits(world);
   resolveEnemyHits(world);
+  updateHazards(world);
+  updateBurn(world);
   updateCorpses(world);
   updateEating(world);
 
