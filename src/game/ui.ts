@@ -70,8 +70,14 @@ export class Ui {
     }
   }
 
-  intro(t: number): void {
+  intro(t: number, waiting = false): void {
     const ctx = this.ctx;
+    if (waiting) {
+      this.box({ x: 0, y: UI_H / 2 - 30, w: UI_W, h: 56 }, 'rgba(5,4,6,0.7)', null);
+      this.text('Eat the King', UI_W / 2, UI_H / 2 - 22, PAL.bone, 18, 'center');
+      this.text('Espace / A : commencer', UI_W / 2, UI_H / 2 + 8, '#8a8090', 8, 'center');
+      return;
+    }
     for (const c of INTRO_CAPTIONS) {
       if (t < c.from || t >= c.to) continue;
       ctx.globalAlpha = Math.min(1, (t - c.from) / 25, (c.to - t) / 25);

@@ -27,8 +27,11 @@ const ui = new Ui(ctx);
 let world: World = createWorld(cfg, seed);
 let showDebug = params.has('debug');
 let paused = false;
-// The opening cutscene plays once, when a game starts; not after a death.
-let introFrame: number | null = cfg.tuning.intro.enabled && !params.has('nointro') ? 0 : null;
+// The opening cutscene plays when a game starts (page load, or R); not after a death.
+// It waits on a title frame for a first press, so it is never played to nobody.
+const introWanted = (): boolean => cfg.tuning.intro.enabled && !params.has('nointro');
+let introFrame: number | null = introWanted() ? 0 : null;
+let introWaiting = introFrame !== null;
 
 function restart(nextSeed = seed): void {
   seed = nextSeed;
@@ -53,6 +56,10 @@ const elementName = (id: string): string => cfg.grafts.elements[id]?.name ?? id;
 function step(): void {
   const { game, menu: menuInput } = input.read();
   if (introFrame !== null) {
+    if (introWaiting) {
+      if (menuInput.confirm) introWaiting = false;
+      return;
+    }
     introFrame++;
     if (introFrame >= INTRO_END || (introFrame > 20 && (menuInput.confirm || menuInput.back))) introFrame = null;
     return;
@@ -78,7 +85,10 @@ function handleShortcuts(): void {
     else panel.hide();
   }
   if (input.takePressed('KeyP')) paused = !paused;
-  if (input.takePressed('KeyR')) restart();
+  if (input.takePressed('KeyR')) {
+    restart();
+    if (introWanted()) introFrame = 0;
+  }
   if (input.takePressed('KeyO') && paused) step();
   input.clearPressed();
 }
@@ -132,7 +142,7 @@ function frame(now: number): void {
     renderer.drawIntroFrame(introFrame, cfg.tuning.look.dither);
     ctx!.drawImage(renderer.view.canvas, 0, 0, canvas.width, canvas.height);
     ui.begin(scale);
-    ui.intro(introFrame);
+    ui.intro(introFrame, introWaiting);
     requestAnimationFrame(frame);
     return;
   }
